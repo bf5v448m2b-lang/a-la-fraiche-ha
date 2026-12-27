@@ -1,18 +1,18 @@
-"""Limite de température de chaque pièce."""
+"""Température à ne pas dépasser, la même pour toute la maison."""
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.const import EntityCategory, UnitOfTemperature
 
 from .const import LIMITE_MAX, LIMITE_MIN
-from .entite import EntitePiece, ajouter_par_piece
+from .entite import EntiteMaison
 
 PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    ajouter_par_piece(entry, async_add_entities, lambda c, p: Limite(c, p, "limite"))
+    async_add_entities([Limite(entry.runtime_data, "limite")])
 
 
-class Limite(EntitePiece, NumberEntity):
+class Limite(EntiteMaison, NumberEntity):
     _attr_device_class = NumberDeviceClass.TEMPERATURE
     _attr_entity_category = EntityCategory.CONFIG
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
@@ -23,7 +23,7 @@ class Limite(EntitePiece, NumberEntity):
 
     @property
     def native_value(self):
-        return self.coordinateur.limite(self.piece)
+        return self.coordinateur.limite
 
     async def async_set_native_value(self, value):
-        self.coordinateur.regler_limite(self.piece, value)
+        self.coordinateur.regler("limite", float(value))

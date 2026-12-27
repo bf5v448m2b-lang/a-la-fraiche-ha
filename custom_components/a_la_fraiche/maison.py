@@ -1,5 +1,6 @@
 """Description de la maison (module PUR) : pièces et fenêtres enregistrées, saisie des écrans, reprise de Redoux."""
 import json
+import unicodedata
 
 from . import coeur
 from .const import CLE_REGLAGES, LIMITE_MAX, LIMITE_MIN, TYPE_PIECE
@@ -89,10 +90,23 @@ def pieces_entree(entree):
     return {i: dict(s.data) for i, s in entree.subentries.items() if s.subentry_type == TYPE_PIECE}
 
 
+def _nom_comparable(texte):
+    """« Salle_de bain » = « salle de bain » : ni accent, ni majuscule, ni séparateur."""
+    lettres = unicodedata.normalize("NFKD", str(texte or "").lower())
+    return "".join([x for x in lettres if x.isalnum()])
+
+
+def piece_du_meme_nom(nom, pieces):
+    """Identifiant de la pièce de Home Assistant du même nom ; `pieces` : {identifiant: nom}. None si aucune ou plusieurs."""
+    cherche = _nom_comparable(nom)
+    trouvees = [i for i, n in pieces.items() if cherche and _nom_comparable(n) == cherche]
+    return trouvees[0] if len(trouvees) == 1 else None
+
+
 def signature(entree):
-    """Tout ce dont le changement demande un rechargement : ni les réglages, ni les limites."""
+    """Tout ce dont le changement demande un rechargement : ni les réglages, ni la pièce de Home Assistant."""
     options = {c: v for c, v in entree.options.items() if c != CLE_REGLAGES}
-    pieces = {i: {c: v for c, v in p.items() if c != "limite"} for i, p in pieces_entree(entree).items()}
+    pieces = {i: {c: v for c, v in p.items() if c != "zone_ha"} for i, p in pieces_entree(entree).items()}
     return json.dumps([dict(entree.data), options, pieces], sort_keys=True)
 
 

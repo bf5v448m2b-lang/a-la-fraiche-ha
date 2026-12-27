@@ -1,4 +1,4 @@
-"""Heures réglables : première réouverture du matin, annonce du créneau d'aération."""
+"""Heures réglables : première réouverture du matin, prévision du soir, plages des notifications."""
 from homeassistant.components.time import TimeEntity
 from homeassistant.const import EntityCategory
 from homeassistant.util import dt as dt_util
@@ -9,7 +9,9 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([Heure(entry.runtime_data, cle) for cle in ("ouverture", "heure_annonce")])
+    async_add_entities([Heure(entry.runtime_data, cle) for cle in (
+        "ouverture", "heure_annonce", "calme_debut", "calme_fin", "sourdine_debut", "sourdine_fin", "discret_debut",
+        "discret_fin", "jour_debut", "jour_fin")])
 
 
 class Heure(EntiteMaison, TimeEntity):

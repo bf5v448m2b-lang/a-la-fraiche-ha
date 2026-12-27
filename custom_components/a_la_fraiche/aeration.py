@@ -8,26 +8,30 @@ Les instants sont des secondes (temps universel) ; `tz` donne l'heure locale. La
   annonce_jour   jour local de la dernière annonce faite avant l'heure du soir
   soir           {jour, genre, debut, fin, corrige, relu} : ce que le message du soir a dit
   chaleur        dernier instant où une forte chaleur était prévue
-Chaque soir utile, à 22 h au plus tard, la personne connaît l'heure d'ouverture et l'heure de fermeture, même si elles
-tombent dans la nuit. `passer` fait avancer cet état et rend les messages à envoyer. L'heure estimée ne suffit jamais pour
+Chaque soir utile, à l'heure choisie, une prévision donne l'heure d'ouverture et l'heure de fermeture, même si
+elles tombent dans la nuit. Les alertes, elles, partent sur le moment, sauf pendant les heures désactivées. `passer` fait avancer cet état et rend les messages à envoyer. L'heure estimée ne suffit jamais pour
 dire d'ouvrir.
 
 Un conseil n'est pas un fait : « ouvert » veut dire « il a été conseillé d'ouvrir », rien ne dit que la personne l'a fait, ni
 toute la nuit, ni partout. Tous les calculs repartent des mesures, et `suivre_piece` regarde après coup si la pièce a vraiment
 été aérée. Une pièce qui ne l'est jamais ne compte plus dans les heures de la maison. Aucun conseil quand la climatisation
-tourne ou vient de tourner."""
+tourne ou vient de tourner.
+
+Voir venir la chaleur : une pièce qui ne dépasse sa limite que dans plusieurs jours est aérée dès cette nuit seulement s'il doit lui
+rester de cette fraîcheur ce jour-là. Une maison la perd peu à peu, chacune à sa vitesse : aérer une semaine trop tôt ne sert à rien."""
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from . import coeur
 
 MINUTE, HEURE = 60.0, 3600.0
 QUART = 15 * MINUTE
-SILENCE_DEBUT, SILENCE_FIN = 22.0, 7.0       # aucun message entre 22 h et 7 h
-ANNONCE_MIN, ANNONCE_MAX = 17.0, 22.0        # heure du message du soir
-DERNIER_PASSAGE_H = SILENCE_DEBUT - 1 / 6    # 21 h 50 : un calcul toutes les 5 min tombe encore avant le silence
-SANS_REPONSE_H = SILENCE_DEBUT - 0.25        # 21 h 45 : jusque-là on espère encore les prévisions et les thermomètres
-CORRECTION_H = SILENCE_DEBUT - 1 / 3         # 21 h 40 : une seule correction, la plus tardive possible
+MATIN_H = 7.0                                # fin de la nuit
+ANNONCE_MIN, ANNONCE_MAX = 17.0, 23.0        # heure de la prévision du soir
+# Avant la fin de la soirée (`fin_de_soiree`), en heures :
+DERNIER_PASSAGE = 1 / 6                      # un calcul toutes les 5 min tombe encore avant la nuit
+SANS_REPONSE = 0.25                          # jusque-là on espère encore les prévisions et les thermomètres
+CORRECTION = 1 / 3                           # une seule correction, la plus tardive possible
 CORRECTION_S = 30 * MINUTE
 CHALEUR_S = 36 * HEURE
 RECENT_DEHORS_S, RECENT_DEDANS_S = 30 * MINUTE, 60 * MINUTE
@@ -35,12 +39,18 @@ ENTRE_RELEVES_S = 10 * MINUTE
 ECART_METEO_C = 3.0                          # sans thermomètre extérieur, on demande un degré de plus
 SOLEIL_SUR_CAPTEUR_C = 4.0
 RETARD_S = HEURE
+PREVENIR_AVANT_S = 35 * MINUTE                # prévision au moins 30 min avant d'ouvrir : un passage a lieu toutes les 5 min
 FIN_AVANCEE_S = HEURE
 RAPPEL_S = 30 * MINUTE
 DISPARU_S = 30 * MINUTE
 REPOS_S = 3 * HEURE
 APPRENDRE_S = 3 * HEURE
 TROU_S = 15 * MINUTE
+ANTICIPER_H = 7 * 24                          # jusqu'où l'on cherche une chaleur à venir
+RESTE_MIN_C = 0.5                             # °C de fraîcheur qui doivent rester quand elle arrive
+OMBRE_C = 1.0                                 # au-delà de l'horizon, les volets pilotés sont supposés fermés à ce point de la limite
+JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+REFERMER_VISIBLE_S = 2 * HEURE                # « refermez » reste visible deux heures sur le téléphone
 VENT_FORT, RAFALE_FORTE = 40.0, 60.0         # km/h
 PLUIE = ("rainy", "pouring", "snowy", "snowy-rainy", "hail")
 ORAGE = ("lightning", "lightning-rainy")
@@ -82,6 +92,51 @@ def affiner(plan, temperature, serie, dehors, modele, limite, k_aeration):
     return dict(plan, debut=debut, fin=max(debut, bout), fraiche=fraiche)
 
 
+def suite_meteo(points, moment, latitude, longitude):
+    """[(°C dehors, nuages %, hauteur, azimut du soleil)] de chaque pas après l'horizon, jusqu'au dernier point connu. `points` :
+    [(heures depuis maintenant, °C, nuages ou None)]."""
+    points, suite = sorted([p for p in points or [] if p[1] is not None], key=lambda p: p[0]), []
+    if not points:
+        return suite
+    depart = moment.astimezone(timezone.utc)
+    for e in range(coeur.ETAPES, int(min(ANTICIPER_H, points[-1][0]) / coeur.PAS_H)):
+        h = (e + 0.5) * coeur.PAS_H
+        t, nuages = coeur._interpoler(points, h)
+        suite.append((t, 50.0 if nuages is None else nuages) + coeur.position_soleil(depart + timedelta(hours=h), latitude, longitude))
+    return suite
+
+
+def chaleur_lointaine(temperature, modele, limite, fenetres, suite):
+    """Dans combien d'heures une pièce gardée fermée dépasse sa limite, au-delà de l'horizon ; None si cela n'arrive pas. `temperature` :
+    celle de la fin de l'horizon. Les volets pilotés sont supposés fermés dès que la pièce approche de sa limite."""
+    t = temperature
+    for e, (dehors, nuages, hauteur, azimut) in enumerate(suite):
+        soleil = 0.0
+        for f in fenetres if hauteur > 0 else []:
+            ferme = f.get("pilotable") and t > limite - OMBRE_C
+            soleil += coeur.soleil_sur_vitre(f, hauteur, azimut, nuages)[0] * max(0.0, f["surface"]) \
+                * f.get("facteur_solaire", coeur.FACTEUR_SOLAIRE_DEFAUT) * (f.get("transmission", coeur.TRANSMISSION_FERME) if ferme else 1.0)
+        t = coeur.simuler(t, modele, [dehors], [soleil])[0]
+        if t > limite:
+            return (coeur.ETAPES + e + 1) * coeur.PAS_H
+    return None
+
+
+def planifier_piece(p, dehors):
+    """Plan d'une pièce. `p["loin"]` : dans combien d'heures elle dépassera sa limite, au-delà de l'horizon, ou None. Le plan porte alors
+    `anticipe` (elle y gagne dès cette nuit) ou `attente` (il est trop tôt, ou l'air n'est pas assez frais : `tot`)."""
+    loin, limite, t = p.get("loin"), p["limite"], p["temperature"]
+    plan = affiner(coeur.plan_aeration(t, p["serie"], dehors, p["modele"], limite, p["k"], p["ouverte"], p["froid"], loin is not None),
+                   t, p["serie"], dehors, p["modele"], limite, p["k"])
+    if loin is None or t is None or p["froid"] or t > limite - coeur.MARGE_AERER_C or max(p["serie"]) > limite:
+        return plan
+    if plan["debut"] is not None:
+        reste = plan["gain"] * math.exp(-p["modele"]["k"] * max(0.0, loin - plan["fin"]))
+        if p["ouverte"] or reste >= RESTE_MIN_C:
+            return dict(plan, anticipe=loin)
+    return {"debut": None, "fin": None, "gain": 0.0, "plus_frais": None, "raison": "inutile", "attente": loin, "tot": plan["debut"] is not None}
+
+
 def _aerer(p, dehors, t, debut, fin):
     """Température de la pièce à la fin, fenêtres ouvertes du pas `debut` au pas `fin`, en partant de `t`."""
     aeree = dict(p["modele"], k=p["modele"]["k"] + p["k"])
@@ -89,7 +144,7 @@ def _aerer(p, dehors, t, debut, fin):
 
 
 def comparer(maison, p, dehors, coucher_h, matin_h):
-    """Pour la pièce qui y gagne le plus : `gain` à l'heure de fermeture de la maison ; `gain_coucher` si l'on ouvre dès 22 h ;
+    """Pour la pièce qui y gagne le plus : `gain` à l'heure de fermeture de la maison ; `gain_coucher` si l'on ouvre au coucher ;
     `coucher_chaud`, dehors est alors encore plus chaud que dedans ; `cout_matin`, °C repris si l'on ne referme qu'à 7 h."""
     def dedans(e):
         return p["serie"][e - 1] if e else p["temperature"]
@@ -112,17 +167,23 @@ def comparer(maison, p, dehors, coucher_h, matin_h):
 
 
 def calculer(pieces, dehors, coucher_h, matin_h):
-    """Créneau de la maison. `pieces` : {clé: {temperature, serie, modele, limite, k, ouverte, froid, aeree}} ; `dehors` : °C prévus
-    par pas ; `coucher_h`, `matin_h` : heures jusqu'à 22 h (None si elles sont passées) et jusqu'à 7 h. Rend
-    `coeur.aeration_maison`, avec en plus plans, comptees, fraiche et `comparer`. Une pièce que l'on ne voit jamais aérée ne fixe
+    """Créneau de la maison. `pieces` : {clé: {temperature, serie, modele, limite, k, ouverte, froid, aeree, loin}} ; `dehors` : °C prévus
+    par pas ; `coucher_h`, `matin_h` : heures jusqu'au coucher (None si elles sont passées) et jusqu'à 7 h. Rend
+    `coeur.aeration_maison`, avec en plus plans, comptees, fraiche, `comparer`, et `anticipe` ou `attente` {h, limite, tot} si seule une chaleur
+    lointaine compte. Une pièce que l'on ne voit jamais aérée ne fixe
     pas les heures et n'est pas citée, sauf si aucune ne l'est."""
     plans = {}
     for cle, p in pieces.items():
-        plan = coeur.plan_aeration(p["temperature"], p["serie"], dehors, p["modele"], p["limite"], p["k"], p["ouverte"], p["froid"])
-        plans[cle] = affiner(plan, p["temperature"], p["serie"], dehors, p["modele"], p["limite"], p["k"])
+        plans[cle] = planifier_piece(p, dehors)
     comptees = [c for c, p in pieces.items() if p.get("aeree", True)] or list(pieces)
     maison = coeur.aeration_maison({c: plans[c] for c in comptees})
-    maison.update(plans=plans, comptees=comptees, fraiche=False)
+    maison.update(plans=plans, comptees=comptees, fraiche=False, anticipe=None, attente=None)
+    utiles = [c for c in comptees if plans[c]["debut"] is not None]
+    quoi = "anticipe" if utiles else "attente"
+    loin = [c for c in utiles or comptees if plans[c].get(quoi) is not None]
+    if loin and (len(loin) == len(utiles) if utiles else maison["raison"] == "inutile"):
+        piece = min(loin, key=lambda c: plans[c][quoi])
+        maison[quoi] = {"h": plans[piece][quoi], "limite": pieces[piece]["limite"], "tot": plans[piece].get("tot", False)}
     if maison["debut"] is not None:
         maison["fraiche"] = any([plans[c].get("fraiche", False) for c in comptees if plans[c]["fin"] == maison["fin"]])
         maison.update(comparer(maison, pieces[maison["piece"]], dehors, coucher_h, matin_h))
@@ -139,9 +200,25 @@ def heure_du_jour(instant, tz):
     return t.hour + t.minute / 60.0 + t.second / 3600.0
 
 
-def silence(instant, tz):
+def fin_de_soiree(annonce):
+    """L'heure du coucher supposée : 22 h, ou une heure après la prévision si elle est plus tardive (23 h 30 au plus)."""
+    return min(23.5, max(22.0, annonce + 1))
+
+
+def nuit(instant, tz, annonce):
     h = heure_du_jour(instant, tz)
-    return h >= SILENCE_DEBUT or h < SILENCE_FIN
+    return h >= fin_de_soiree(annonce) or h < MATIN_H
+
+
+def dans_la_plage(heure, debut, fin):
+    """Heures « HH:MM » ; la plage peut passer minuit. Deux heures égales : pas de plage."""
+    return debut <= heure < fin if debut <= fin else heure >= debut or heure < fin
+
+
+def _sortie_du_calme(instant, tz, calme):
+    """Instant, le jour local même, où la plage désactivée se termine ; None sans plage."""
+    heures, minutes = calme[1].split(":")
+    return a_l_heure(instant, tz, int(heures) + int(minutes) / 60) if calme[0] != calme[1] else None
 
 
 def a_l_heure(instant, tz, heure, jours=0):
@@ -155,6 +232,17 @@ def dire_heure(instant, tz):
     """« 21 h 45 », « 8 h »."""
     t = local(round(instant / QUART) * QUART, tz)
     return "%d h %02d" % (t.hour, t.minute) if t.minute else "%d h" % t.hour
+
+
+def dire_jour(instant, h, tz):
+    """« demain », « jeudi », « dans une semaine »."""
+    jours = (local(instant, tz).date() - local(h, tz).date()).days
+    return "aujourd'hui" if jours <= 0 else "demain" if jours == 1 else JOURS[local(instant, tz).weekday()] if jours < 7 else "dans une semaine"
+
+
+def dire_chaleur(chaleur, h, tz):
+    """« sans aérer, la maison dépasserait 25 °C jeudi » ; `chaleur` : {le (instant), limite}."""
+    return "sans aérer, la maison dépasserait %s °C %s" % (("%g" % chaleur["limite"]).replace(".", ","), dire_jour(chaleur["le"], h, tz))
 
 
 def dire_degres(valeur):
@@ -240,12 +328,14 @@ def _dehors_rattrape(vue, creneau):
 
 # ------------------------------------------------------------------ déroulement
 def memoire_vide():
-    return {"creneau": None, "favorable": None, "dernier_fin": None, "annonce_jour": None, "soir": None, "chaleur": None}
+    return {"creneau": None, "favorable": None, "dernier_fin": None, "annonce_jour": None, "soir": None, "chaleur": None,
+            "affichee": None}
 
 
 def _nouveau_creneau():
     return {"debut": None, "fin": None, "ouvert": None, "ouvrir_dit": False, "annonce": None, "dit_le": None,
-            "retard": False, "ferme_dit": False, "fin_dite": None, "corrige": False, "pieces": [], "vide": None, "bout": None, "finie": False}
+            "retard": False, "ferme_dit": False, "fin_dite": None, "corrige": False, "pieces": [], "vide": None, "bout": None, "finie": False,
+            "anticipe": None}
 
 
 def _publier(creneau, cle, instant):
@@ -284,18 +374,20 @@ def _suivre_plan(mem, vue, tz):
                     creneau["pieces"].append(c)
         return False
     if existe:
-        creneau["vide"] = None
+        creneau["vide"], loin = None, maison.get("anticipe")
+        creneau["anticipe"] = {"le": h + loin["h"] * HEURE, "limite": loin["limite"]} if loin else None
         if creneau["annonce"] is not None and h + maison["debut"] * HEURE >= creneau["fin"]:
             return False                             # le calcul parle déjà de la nuit suivante : celle-ci va à son terme
         _publier(creneau, "debut", h + maison["debut"] * HEURE)
         _publier(creneau, "fin", h + maison["fin"] * HEURE)
         return False
-    if creneau["annonce"] is not None and (silence(h, tz) or not _dit_aujourd_hui(creneau, h, tz)):
+    if creneau["annonce"] is not None and (nuit(h, tz, vue["heure_annonce"]) or not _dit_aujourd_hui(creneau, h, tz)):
         return False                                 # la personne a déjà ses heures pour la nuit : elles vont à leur terme
     creneau["vide"] = creneau["vide"] or h
     if soir_attendu(mem, h, tz, vue["heure_annonce"]):
         return True                                  # prévisions relues à l'instant : le message du soir s'y fie
-    dernier = DERNIER_PASSAGE_H <= heure_du_jour(h, tz) < SILENCE_DEBUT and h > creneau["vide"]
+    soiree = fin_de_soiree(vue["heure_annonce"])
+    dernier = soiree - DERNIER_PASSAGE <= heure_du_jour(h, tz) < soiree and h > creneau["vide"]
     return dernier or h - creneau["vide"] >= DISPARU_S
 
 
@@ -317,24 +409,27 @@ def _phrase_creneau(vue, creneau, noms, tz, entete):
     if creneau["ouvert"] is None:
         phrases.append("Il fera %s au plus frais. Fenêtres ouvertes tout ce temps, la pièce « %s » peut perdre environ %s." % (
             dire_degres(maison["plus_frais"]), piece, dire_gain(maison["gain"])))
-        if maison["gain_coucher"] is not None and debut >= a_l_heure(h, tz, SILENCE_DEBUT):
+        phrases.append(anticipation(creneau, h, tz))
+        if maison["gain_coucher"] is not None and debut >= a_l_heure(h, tz, fin_de_soiree(vue["heure_annonce"])):
             if maison["gain_coucher"] >= coeur.GAIN_AERATION_MIN_C:
                 au_lieu, en_vrai = dire_gain(maison["gain"]), dire_gain(maison["gain_coucher"])
                 egal = "autant" if maison["gain_coucher"] >= maison["gain"] - 0.05 else "presque autant"
-                phrases.append("Si vous préférez ne pas vous relever : ouvrir à 22 h convient aussi, la pièce y gagne %s." % (
+                phrases.append("Si vous préférez ne pas vous relever : ouvrir à %s convient aussi, la pièce y gagne %s." % (
+                    dire_heure(a_l_heure(h, tz, fin_de_soiree(vue["heure_annonce"])), tz),
                     "%s au lieu de %s" % (en_vrai, au_lieu) if au_lieu != en_vrai and maison["gain_coucher"] < maison["gain"] else egal))
                 if maison["coucher_chaud"]:
                     phrases.append("Au début, il fera encore plus chaud dehors que dedans.")
             else:
                 phrases.append("N'ouvrez pas avant %s : dehors, il %s." % (dire_heure(debut, tz), (
                     "fait encore plus chaud" if maison["coucher_chaud"] else "ne fait pas encore assez frais")))
-    phrases += [_phrase_matin(maison, fin, piece, tz), intemperie(vue["points"], debut, fin, tz)]
+    phrases += [_phrase_matin(vue, fin, piece, tz), intemperie(vue["points"], debut, fin, tz)]
     return " ".join([p for p in phrases if p])
 
 
-def _phrase_matin(maison, fin, piece, tz):
+def _phrase_matin(vue, fin, piece, tz):
     """Fermeture en pleine nuit : ce que coûte d'attendre 7 h."""
-    if maison["cout_matin"] is None or not silence(fin, tz):
+    maison = vue["maison"]
+    if maison["cout_matin"] is None or not nuit(fin, tz, vue["heure_annonce"]):
         return ""
     if maison["cout_matin"] < 0.25:
         return "La fermeture tombe dans la nuit : refermer à 7 h convient aussi."
@@ -347,13 +442,13 @@ def _entete(debut, tz):
 
 
 def _heure_du_soir(h, tz, heure):
-    """Instant du message du soir : l'heure réglée, à 21 h 50 au plus tard."""
-    return a_l_heure(h, tz, max(ANNONCE_MIN, min(DERNIER_PASSAGE_H, heure)))
+    """Instant de la prévision du soir."""
+    return a_l_heure(h, tz, max(ANNONCE_MIN, min(ANNONCE_MAX, heure)))
 
 
 def soir_attendu(mem, h, tz, heure):
     """Le message du soir est dû et n'est pas encore parti."""
-    return _heure_du_soir(h, tz, heure) <= h and not silence(h, tz) \
+    return _heure_du_soir(h, tz, heure) <= h and not nuit(h, tz, heure) \
         and (mem["soir"] or {}).get("jour") != local(h, tz).date().isoformat()
 
 
@@ -362,8 +457,8 @@ def relire_avant(mem, h, tz, heure):
     if soir_attendu(mem, h, tz, heure):
         return True
     soir = mem["soir"]
-    if soir and soir["jour"] == local(h, tz).date().isoformat() and not soir["relu"] and not silence(h, tz) \
-            and heure_du_jour(h, tz) >= CORRECTION_H:
+    if soir and soir["jour"] == local(h, tz).date().isoformat() and not soir["relu"] and not nuit(h, tz, heure) \
+            and heure_du_jour(h, tz) >= fin_de_soiree(heure) - CORRECTION:
         soir["relu"] = True
         return True
     return False
@@ -382,7 +477,7 @@ def _dire_soir(mem, h, tz, genre):
 def _creneau_de_la_nuit(mem, h, tz):
     creneau = mem["creneau"]
     return creneau is not None and not creneau["finie"] and creneau["debut"] is not None \
-        and creneau["debut"] < a_l_heure(h, tz, SILENCE_FIN, 1)
+        and creneau["debut"] < a_l_heure(h, tz, MATIN_H, 1)
 
 
 def _message_du_soir(mem, vue, noms, tz):
@@ -391,7 +486,7 @@ def _message_du_soir(mem, vue, noms, tz):
     if not soir_attendu(mem, h, tz, vue["heure_annonce"]):
         return None
     chaud = vue["chaud"] or vue["forte_chaleur"] or (mem["chaleur"] is not None and h - mem["chaleur"] <= CHALEUR_S)
-    if _inconnu(maison) and heure_du_jour(h, tz) < SANS_REPONSE_H:
+    if _inconnu(maison) and heure_du_jour(h, tz) < fin_de_soiree(vue["heure_annonce"]) - SANS_REPONSE:
         return None                                  # au redémarrage, tout n'a pas encore répondu : on essaie encore
     if _creneau_de_la_nuit(mem, h, tz):
         _dire_soir(mem, h, tz, "creneau")
@@ -411,7 +506,7 @@ def _message_du_soir(mem, vue, noms, tz):
 
 
 def _corriger_le_soir(mem, vue, noms, tz):
-    """Une seule correction entre le message du soir et 22 h, si une heure a bougé d'une demi-heure ou plus."""
+    """Une seule correction entre la prévision et la fin de la soirée, si une heure a bougé d'une demi-heure ou plus."""
     h, soir, creneau = vue["h"], mem["soir"], mem["creneau"]
     if soir is None or soir["corrige"] or soir["jour"] != local(h, tz).date().isoformat() or vue["maison"] is None \
             or not _creneau_de_la_nuit(mem, h, tz) or creneau["vide"] is not None:
@@ -423,7 +518,8 @@ def _corriger_le_soir(mem, vue, noms, tz):
         if abs(creneau["fin"] - soir["fin"]) < CORRECTION_S and (ouvert or abs(creneau["debut"] - soir["debut"]) < CORRECTION_S):
             return None
         debuts.append(soir["debut"])
-    if heure_du_jour(h, tz) < CORRECTION_H and min(debuts) >= a_l_heure(h, tz, SILENCE_DEBUT):
+    soiree = fin_de_soiree(vue["heure_annonce"])
+    if heure_du_jour(h, tz) < soiree - CORRECTION and min(debuts) >= a_l_heure(h, tz, soiree):
         return None                                  # rien ne presse : on corrigera avec les dernières prévisions du soir
     entete = "Cette nuit" if soir["genre"] == "rien" else "Changement pour cette nuit"
     _dire_soir(mem, h, tz, "creneau")
@@ -432,17 +528,20 @@ def _corriger_le_soir(mem, vue, noms, tz):
 
 
 def _annoncer_tot(mem, vue, noms, tz):
-    """Créneau qui commence avant l'heure du soir : l'annoncer une heure avant son début."""
+    """Créneau qui commence avant l'heure du soir : la prévision part au moins 30 minutes avant. En fin de journée, elle remplace
+    celle du soir."""
     h, creneau, maison = vue["h"], mem["creneau"], vue["maison"]
     jour = local(h, tz).date().isoformat()
     if maison is None or maison["debut"] is None or creneau is None or mem["annonce_jour"] == jour:
         return None
     debut = creneau["debut"]
-    if creneau["ouvert"] is not None or creneau["finie"] or not h < debut <= h + HEURE \
+    if creneau["ouvert"] is not None or creneau["finie"] or not h < debut <= h + PREVENIR_AVANT_S \
             or debut >= _heure_du_soir(h, tz, vue["heure_annonce"]):
         return None
     mem["annonce_jour"] = jour
     creneau["annonce"], creneau["dit_le"], creneau["fin_dite"] = debut, h, creneau["fin"]
+    if heure_du_jour(debut, tz) >= ANNONCE_MIN:
+        _dire_soir(mem, h, tz, "creneau")
     return _phrase_creneau(vue, creneau, noms, tz, _entete(debut, tz))
 
 
@@ -487,21 +586,22 @@ def passer(mem, vue, noms, tz):
     vue : {h, maison (`calculer`, ou None sans prévisions), dehors (°C, instant) ou None, meteo (°C actuels de la météo,
     ou None), au_soleil, temps (temps actuel), dedans {pièce: (°C, instant)}, points, heure_annonce, forte_chaleur (une pièce dépassera
     sa limite volets ouverts), chaud (une pièce en est proche), prevenir_ouvrir (la personne reçoit « ouvrez »),
-    clim (`etat_clim`)}."""
-    h, muet, messages = vue["h"], silence(vue["h"], tz), []
+    clim (`etat_clim`), muets {famille: (« HH:MM », « HH:MM »)} : heures où ce message est désactivé}. La prévision, elle, part toujours."""
+    h, messages, veille = vue["h"], [], nuit(vue["h"], tz, vue["heure_annonce"])
+    muet = {f: dans_la_plage(local(h, tz).strftime("%H:%M"), *plage) for f, plage in vue["muets"].items()}
 
     def dire(famille, texte):
-        if texte and not muet:
+        if texte and not muet[famille]:
             messages.append((famille, texte))
 
     if vue["forte_chaleur"]:
         mem["chaleur"] = h
     if vue.get("clim"):
-        return _climatiser(mem, vue, muet)
+        return _climatiser(mem, vue, muet["fermer"])
     disparu = _suivre_plan(mem, vue, tz)
     creneau = mem["creneau"]
     if disparu:
-        if creneau["annonce"] is not None and not muet:
+        if creneau["annonce"] is not None and not muet["creneau"]:
             dire("creneau", "Finalement, gardez fermé cette nuit.")
             if heure_du_jour(h, tz) >= ANNONCE_MIN:
                 _dire_soir(mem, h, tz, "ferme")
@@ -511,27 +611,58 @@ def passer(mem, vue, noms, tz):
         if bon:
             creneau["ouvert"], creneau["debut"], mem["favorable"] = h, round(h / QUART) * QUART, None
             creneau["pieces"] = [c for c, p in vue["maison"]["plans"].items() if p["debut"] == 0]
-            if not muet:
+            if not muet["ouvrir"]:
                 creneau["ouvrir_dit"] = vue["prevenir_ouvrir"]
                 creneau["fin_dite"] = creneau["fin"]
                 if vue["prevenir_ouvrir"] and soir_attendu(mem, h, tz, vue["heure_annonce"]):
                     _dire_soir(mem, h, tz, "creneau")        # ce message donne déjà l'heure de fermeture
                 elif vue["prevenir_ouvrir"] and mem["soir"]:
                     mem["soir"]["fin"] = creneau["fin"]
-            dire("ouvrir", " ".join(["C'est le moment d'ouvrir : %s dehors%s, %s dans la pièce « %s ». Refermez vers %s." % (
+            dire("ouvrir", " ".join([p for p in ["C'est le moment d'ouvrir : %s dehors%s, %s dans la pièce « %s ». Refermez vers %s." % (
                 dire_degres(bon["dehors"]), " d'après la météo" if bon["meteo"] else "", dire_degres(bon["dedans"]),
                 noms.get(bon["piece"], ""), dire_heure(creneau["fin"], tz)),
-                _phrase_matin(vue["maison"], creneau["fin"], noms.get(vue["maison"]["piece"], ""), tz),
-                intemperie(vue["points"], h, creneau["fin"], tz)]).replace("  ", " ").strip())
-        elif creneau["annonce"] is not None and not creneau["retard"] and not muet and creneau["vide"] is None \
+                anticipation(creneau, h, tz), _phrase_matin(vue, creneau["fin"], noms.get(vue["maison"]["piece"], ""), tz),
+                intemperie(vue["points"], h, creneau["fin"], tz)] if p]))
+        elif creneau["annonce"] is not None and not creneau["retard"] and not muet["creneau"] and not veille and creneau["vide"] is None \
                 and h - creneau["annonce"] >= RETARD_S and _dit_aujourd_hui(creneau, h, tz) and h < creneau["fin"]:
             dire("creneau", _pas_encore(vue, creneau, tz))
-    if not muet:
-        for message in (_message_du_soir, _corriger_le_soir, _annoncer_tot):
-            dire("creneau", message(mem, vue, noms, tz))
+    prevision = _message_du_soir(mem, vue, noms, tz)
+    if not prevision and not veille:
+        prevision = _annoncer_tot(mem, vue, noms, tz)
+    if prevision:                                    # jamais désactivée par une plage
+        messages.append(("creneau", prevision))
+    elif not muet["creneau"] and not veille:
+        dire("creneau", _corriger_le_soir(mem, vue, noms, tz))
     if creneau is not None:
-        _refermer(mem, vue, tz, muet, dire)
+        _refermer(mem, vue, tz, muet["fermer"], dire)
     return messages
+
+
+def noter_affichee(mem, famille, h, tz):
+    """Message envoyé : jusqu'à quand il a un sens sur le téléphone. Un conseil d'ouvrir suit l'heure de fin du créneau."""
+    creneau = mem["creneau"]
+    suit = famille != "fermer" and creneau is not None and not creneau["finie"]
+    if famille == "fermer":
+        fin = h + REFERMER_VISIBLE_S
+    elif suit:
+        fin = creneau["fin"]
+    else:                                            # « gardez fermé cette nuit » : jusqu'au matin
+        matin = a_l_heure(h, tz, MATIN_H)
+        fin = matin if matin > h else a_l_heure(h, tz, MATIN_H, 1)
+    mem["affichee"] = {"fin": fin, "suit": suit}
+
+
+def perimee(mem, h):
+    """Vrai, une seule fois, quand la notification affichée n'a plus de sens."""
+    affichee, creneau = mem["affichee"], mem["creneau"]
+    if affichee is None:
+        return False
+    if affichee["suit"]:
+        affichee["fin"] = creneau["fin"] if creneau is not None and not creneau["finie"] else min(affichee["fin"], h)
+    if h < affichee["fin"]:
+        return False
+    mem["affichee"] = None
+    return True
 
 
 def _refermer(mem, vue, tz, muet, dire):
@@ -548,10 +679,10 @@ def _refermer(mem, vue, tz, muet, dire):
         creneau["finie"] = True
     concerne = creneau["ouvert"] is not None or creneau["annonce"] is not None
     if concerne and not creneau["ferme_dit"] and not muet:
-        dite = creneau["fin_dite"]
+        dite, sortie = creneau["fin_dite"], _sortie_du_calme(h, tz, vue["muets"]["fermer"])
         if creneau["finie"]:
             # Fini plus tôt que l'heure donnée, peut-être pendant la nuit : on le dit dès que possible.
-            if dite is not None and dite > a_l_heure(h, tz, SILENCE_FIN) and h < dite + RAPPEL_S:
+            if dite is not None and (sortie is None or not dite <= sortie <= h) and h < dite + RAPPEL_S:
                 creneau["ferme_dit"] = True
                 dire("fermer", "Si vos fenêtres sont ouvertes, refermez-les maintenant : %s." % (
                     "la maison est assez fraîche" if maison is not None and maison["fraiche"] else
@@ -567,21 +698,43 @@ def _refermer(mem, vue, tz, muet, dire):
                 mem["soir"]["fin"] = creneau["fin"]
             dire("fermer", "Si vos fenêtres sont ouvertes, refermez-les plus tôt que prévu : vers %s." % dire_heure(creneau["fin"], tz))
     if creneau["finie"]:
-        attend = muet and concerne and not creneau["ferme_dit"] and creneau["fin_dite"] is not None \
-            and heure_du_jour(creneau["fin_dite"], tz) >= SILENCE_FIN and creneau["fin_dite"] > h
+        attend = False
+        if muet and concerne and not creneau["ferme_dit"] and creneau["fin_dite"] is not None:
+            sortie = _sortie_du_calme(h, tz, vue["muets"]["fermer"])
+            attend = creneau["fin_dite"] > (sortie if sortie > h else sortie + 24 * HEURE)
         if not attend:
             mem["dernier_fin"], mem["creneau"], mem["favorable"] = creneau["fin"], None, None
 
 
 # ------------------------------------------------------------------ ce qu'on affiche
 RAISONS = {"trop_chaud": "Dehors, il ne fera pas assez frais pour rafraîchir la maison dans les 24 heures.",
-           "inutile": "La maison reste sous vos limites : inutile d'aérer pour la rafraîchir.",
+           "inutile": "La maison reste sous votre limite : inutile d'aérer pour la rafraîchir.",
            "froid": "Il fait froid dehors : la maison garde sa chaleur.",
            "sans_mesure": "Aucun thermomètre de pièce ne répond : impossible de conseiller."}
 
 
-RAISONS_PIECE = {"trop_chaud": "dehors, il ne fera pas assez frais", "inutile": "inutile, la pièce reste sous sa limite",
+RAISONS_PIECE = {"trop_chaud": "pas assez frais dehors", "inutile": "inutile, la pièce reste sous la limite",
                  "froid": "inutile, il fait froid", "sans_mesure": "pas de mesure récente"}
+
+
+def anticipation(creneau, h, tz):
+    """Pourquoi aérer alors qu'il ne fait pas encore chaud ; "" pour une aération ordinaire."""
+    chaleur = creneau.get("anticipe") if creneau else None
+    return "C'est en prévision de la chaleur : %s." % dire_chaleur(chaleur, h, tz) if chaleur else ""
+
+
+def _attente(chaleur, h, tz):
+    return "Chaleur en vue : %s. %s" % (dire_chaleur({"le": h + chaleur["h"] * HEURE, "limite": chaleur["limite"]}, h, tz), (
+        "Il est encore trop tôt pour aérer, la fraîcheur serait perdue d'ici là." if chaleur["tot"] else
+        "Pour l'instant, aérer ne rafraîchirait pas assez la maison."))
+
+
+def dehors_affiche(vue):
+    """(°C dehors à montrer, vrai si la valeur vient de la météo). Un thermomètre muet ou au soleil laisse la place à la météo."""
+    d = vue["dehors"]
+    if d is not None and not vue["au_soleil"] and (vue["h"] - d[1] < RECENT_DEHORS_S or vue["meteo"] is None):
+        return d[0], False
+    return vue["meteo"], vue["meteo"] is not None
 
 
 def explication(mem, vue, tz, noms=None):
@@ -590,7 +743,8 @@ def explication(mem, vue, tz, noms=None):
         return "La climatisation tourne : gardez les fenêtres fermées." if vue["clim"] == CLIM_EN_MARCHE else \
             "La climatisation a tourné il y a moins de 12 heures : aucune aération n'est conseillée."
     if creneau is None or creneau["finie"]:
-        texte = "Aucune prévision météo utilisable." if maison is None else RAISONS.get(
+        texte = "Aucune prévision météo utilisable." if maison is None else _attente(
+            maison["attente"], vue["h"], tz) if maison.get("attente") else RAISONS.get(
             maison["raison"], "Le créneau vient de se terminer.")
     elif creneau["ouvert"] is not None:
         texte = "C'est le moment : les mesures confirment qu'il fait plus frais dehors. Refermez vers %s." % dire_heure(

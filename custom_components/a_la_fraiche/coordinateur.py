@@ -7,6 +7,7 @@ import asyncio
 import datetime as dt
 import logging
 
+from homeassistant.components import persistent_notification
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
@@ -25,6 +26,10 @@ RELECTURE_PREVISIONS_S = 30 * 60
 NOUVEL_ESSAI_PREVISIONS_S = 4 * 60
 SAUVEGARDE_ORDINAIRE_S = 15 * 60
 SERVICES = {"fermer": ("close_cover", pilotage.FERME), "ouvrir": ("open_cover", pilotage.OUVERT)}
+ETIQUETTE = DOMAIN + "_aeration"
+APPLICATION = "mobile_app_"
+# iPhone : « notification urgente » (time-sensitive) ; Android : livrée aussitôt, même en veille.
+URGENTE = {"push": {"interruption-level": "time-sensitive"}, "ttl": 0, "priority": "high"}
 PROBLEME_METEO = "meteo_absente"
 PROBLEME_AUTRE_PILOTE = "autre_pilote"
 PROBLEME_VOLET = "volet_sans_reponse"
@@ -82,14 +87,10 @@ class Coordinateur:
         reglages[cle] = valeur
         self.hass.config_entries.async_update_entry(self.entry, options=dict(self.entry.options, **{CLE_REGLAGES: reglages}))
 
-    def limite(self, piece):
-        sous = self.entry.subentries.get(piece)
-        return maison.limite_bornee(sous.data.get("limite") if sous else None)
-
-    @callback
-    def regler_limite(self, piece, valeur):
-        sous = self.entry.subentries[piece]
-        self.hass.config_entries.async_update_subentry(self.entry, sous, data=dict(sous.data, limite=float(valeur)))
+    @property
+    def limite(self):
+        """Une seule température à ne pas dépasser, pour toute la maison."""
+        return maison.limite_bornee(self.reglage("limite"))
 
     def autre_pilote(self):
         etat = self.hass.states.get(ENTITE_AUTRE_PILOTE)
@@ -280,8 +281,10 @@ class Coordinateur:
             _LOGGER.debug("Prévisions horaires illisibles : %s", erreur)
             return
         if meteo.suffisantes(points, maintenant):
+            loin = await meteo.lire_loin(self.hass, entite, points, maintenant)
             fin = maintenant + (coeur.HORIZON_H + 12) * 3600     # certaines météos donnent quinze jours
-            self.memoire["previsions"] = {"h": maintenant, "entite": entite, "points": [p for p in points if p[0] <= fin]}
+            self.memoire["previsions"] = {"h": maintenant, "entite": entite, "points": [p for p in points if p[0] <= fin],
+                                          "loin": loin}
 
     def _suivre_clim(self, h):
         """Note si un climatiseur rafraîchit en ce moment. Rend « en_marche », « recente » (moins de 12 h) ou None."""
@@ -309,9 +312,9 @@ class Coordinateur:
         creneau = self.memoire["aerer"]["creneau"]
         ouvertes = creneau["pieces"] if self.creneau_ouvert else []
         tz = dt_util.get_default_time_zone()
-        coucher = aeration.a_l_heure(h, tz, aeration.SILENCE_DEBUT) - h
-        matin = aeration.a_l_heure(h, tz, aeration.SILENCE_FIN)
-        matin = (matin if matin > h else aeration.a_l_heure(h, tz, aeration.SILENCE_FIN, 1)) - h
+        coucher = aeration.a_l_heure(h, tz, aeration.fin_de_soiree(self._heure_annonce())) - h
+        matin = aeration.a_l_heure(h, tz, aeration.MATIN_H)
+        matin = (matin if matin > h else aeration.a_l_heure(h, tz, aeration.MATIN_H, 1)) - h
         etats, positions = {}, {}
         for e in self.tous_volets:
             etats[e], positions[e] = self._etat(e)
@@ -322,12 +325,14 @@ class Coordinateur:
             mesure = meteo.temperature(self.hass, p.get("thermometre"))
             if mesure:
                 mem["derniere"] = list(mesure)
-            pieces[cle] = {"fenetres": p.get("fenetres") or [], "limite": self.limite(cle), "mesure": mesure,
+            pieces[cle] = {"fenetres": p.get("fenetres") or [], "limite": self.limite, "mesure": mesure,
                            "derniere": mem.get("derniere"), "modele": coeur.modele_appris(mem["apprentissage"]),
                            "k_aeration": mem.get("k_aeration", coeur.K_AERATION_DEPART), "ouverte": cle in ouvertes,
                            "aeree": aeration.piece_aeree(mem)}
+        valables = gardees and h - gardees["h"] <= pilotage.PREVISIONS_VALABLES_S
         return {"h": h, "moment": instant, "latitude": latitude, "longitude": longitude,
-                "points": gardees["points"] if gardees and h - gardees["h"] <= pilotage.PREVISIONS_VALABLES_S else None,
+                "points": gardees["points"] if valables else None,
+                "loin": gardees.get("loin") if valables and self.reglage("anticiper") else None,
                 "dehors": dehors[0] if pilotage.mesure_valable(dehors, h) and not au_soleil else None,
                 "au_soleil": au_soleil, "matin_h": matin / 3600,
                 "coucher_h": coucher / 3600 if coucher > 0 else None,
@@ -459,7 +464,7 @@ class Coordinateur:
         reel, mem = self.memoire["reel"] and self.reglage("protection"), self.memoire["aerer"]
         forte_chaleur = chaud = False
         for cle, r in calcul["pieces"].items():
-            piece, limite = self.memoire["pieces"][cle], self.limite(cle)
+            piece, limite = self.memoire["pieces"][cle], self.limite
             prevu = r["avec"] if reel else r["sans"]
             forte_chaleur = forte_chaleur or (r["sans"] is not None and max(r["sans"], r["mesure"] or 0) > limite)
             chaud = chaud or (r["mesure"] is not None and r["mesure"] > limite - coeur.MARGE_AERER_C)
@@ -472,8 +477,8 @@ class Coordinateur:
         actuelle, temps = meteo.meteo_actuelle(self.hass, entite)
         self.vue = {"h": maintenant, "maison": calcul["aeration"], "dehors": exterieur, "meteo": actuelle,
                     "au_soleil": entrees["au_soleil"], "temps": temps, "heure_annonce": self._heure_annonce(),
-                    "chaud": chaud, "clim": clim, "prevenir_ouvrir": bool(self.entry.options.get("notification") and self.reglage("aeration")
-                                                            and self.reglage("message_ouvrir")),
+                    "chaud": chaud, "clim": clim, "muets": self._muets(),
+                    "prevenir_ouvrir": bool(self.reglage("aeration") and self.reglage("alerte_ouvrir") != "non"),
                     "dedans": {c: meteo.temperature(self.hass, p.get("thermometre")) for c, p in self.pieces.items()},
                     "points": (self.memoire["previsions"] or {}).get("points"), "forte_chaleur": forte_chaleur}
         avant = self.creneau_ouvert, bool(mem["creneau"])
@@ -481,15 +486,24 @@ class Coordinateur:
         if messages or avant != (self.creneau_ouvert, bool(mem["creneau"])):
             await self._store.async_save(self.memoire)       # noté avant l'envoi : un redémarrage ne répète rien
         cible = self.entry.options.get("notification")
-        if not cible or not self.reglage("aeration"):
-            return
-        for famille, texte in messages:
-            if not self.reglage("message_" + famille):
+        for famille, texte in messages if self.reglage("aeration") else []:
+            if not (self.reglage("message_creneau") if famille == "creneau" else self.reglage("alerte_" + famille) != "non"):
+                continue
+            # Dans Home Assistant aussi : même identifiant, chaque message remplace le précédent.
+            persistent_notification.async_create(self.hass, texte, title=TITRE, notification_id=ETIQUETTE)
+            aeration.noter_affichee(mem, famille, maintenant, dt_util.get_default_time_zone())
+            self._a_sauver = True
+            if not cible:
                 continue
             try:
-                await self._notifier_personne(cible, texte)
+                await self._notifier_personne(cible, texte, self._urgente(famille))
             except Exception as erreur:  # noqa: BLE001
                 _LOGGER.warning("Conseil d'aération non envoyé : %s", erreur)
+        if aeration.perimee(mem, maintenant):
+            self._a_sauver = True
+            persistent_notification.async_dismiss(self.hass, ETIQUETTE)
+            if cible:
+                await self._effacer_notification(cible)
 
     @property
     def creneau_ouvert(self):
@@ -512,13 +526,45 @@ class Coordinateur:
         except Exception as erreur:  # noqa: BLE001
             _LOGGER.debug("Météo non relue : %s", erreur)
 
-    async def _notifier_personne(self, cible, message):
+    def _urgente(self, famille):
+        """Message choisi comme urgent, hors des heures où un standard le remplace. La prévision du soir ne l'est jamais."""
+        if famille == "creneau" or self.reglage("alerte_" + famille) != "urgente":
+            return False
+        plages = [self._plage("discret")] + ([self._plage("jour")] if self.reglage("discret") else [])
+        return not any(aeration.dans_la_plage(dt_util.now().strftime("%H:%M"), *p) for p in plages)
+
+    def _muets(self):
+        """Heures où chaque message est désactivé : elles dépendent de son genre, standard ou urgent."""
+        return {f: self._plage("sourdine" if f != "creneau" and self.reglage("alerte_" + f) == "urgente" else "calme")
+                for f in ("creneau", "ouvrir", "fermer")}
+
+    def _plage(self, nom):
+        """(début, fin) « HH:MM » ; deux heures égales si la plage est éteinte."""
+        if not self.reglage(nom):
+            return "00:00", "00:00"
+        return tuple([str(self.reglage(nom + bord))[:5] for bord in ("_debut", "_fin")])
+
+    async def _notifier_personne(self, cible, message, urgente=False):
         service = cible.split(".", 1)[1]
         if self.hass.services.has_service("notify", service):
-            await self.hass.services.async_call("notify", service, {"title": TITRE, "message": message}, blocking=False)
+            # Même étiquette : sur le téléphone, chaque message remplace le précédent.
+            details = {"data": dict({"tag": ETIQUETTE}, **(URGENTE if urgente else {}))} if service.startswith(APPLICATION) else {}
+            await self.hass.services.async_call("notify", service, dict({"title": TITRE, "message": message}, **details),
+                                                blocking=False)
         else:
             await self.hass.services.async_call("notify", "send_message", {"entity_id": cible, "title": TITRE,
                                                                            "message": message}, blocking=False)
+
+    async def _effacer_notification(self, cible):
+        """Seule l'application mobile sait effacer ; ailleurs, l'ordre s'afficherait comme un message."""
+        service = cible.split(".", 1)[1]
+        if not service.startswith(APPLICATION) or not self.hass.services.has_service("notify", service):
+            return
+        try:
+            await self.hass.services.async_call("notify", service, {"message": "clear_notification", "data": {"tag": ETIQUETTE}},
+                                                blocking=False)
+        except Exception as erreur:  # noqa: BLE001
+            _LOGGER.debug("Notification non effacée : %s", erreur)
 
     # ------------------------------------------------------------------ apprentissage et réparations
     def _apprendre(self, calcul, entrees, maintenant, clim):

@@ -380,9 +380,9 @@ def raison_piece(plan, reglee, moyenne, repli):
 def calculer(entrees):
     """Tout le calcul d'un passage (quelques dizaines de millisecondes : à lancer hors de la boucle de Home Assistant).
 
-    entrees : {moment (date-heure universelle), h, latitude, longitude, points ou None, dehors, nuages, priorite,
+    entrees : {moment (date-heure universelle), h, latitude, longitude, points ou None, loin (prévisions des jours suivants, ou None), dehors, nuages, priorite,
     pieces: {clé: {fenetres, limite, modele, mesure, derniere, k_aeration, ouverte (il est conseillé d'y aérer), aeree (faux si on ne
-    l'y voit jamais faire)}}, etats, virtuels (volets que la simulation tient fermés), coucher_h (heures jusqu'à 22 h, ou None),
+    l'y voit jamais faire)}}, etats, virtuels (volets que la simulation tient fermés), coucher_h (heures jusqu'au coucher, ou None),
     matin_h (jusqu'à 7 h)}.
 
     La prévision se fait fenêtres fermées : une aération n'est jamais supposée faite. Si elle l'a été, la mesure le montre au passage
@@ -393,6 +393,7 @@ def calculer(entrees):
         serie = coeur.serie_meteo(points_relatifs(entrees["points"], h), moment, entrees["dehors"], entrees["nuages"])
     dehors_24h = moyenne_24h(serie) if serie else None
     moyenne = sum([m[0] for m in serie]) / len(serie) if serie else None
+    suite = aeration.suite_meteo(points_relatifs(entrees.get("loin") or [], h), moment, lat, lon) if serie else []
     ciel_moyen = [(20.0, 50.0)] * coeur.ETAPES       # sans prévisions, le passage du soleil se calcule quand même
     valables = {c: p["mesure"][0] for c, p in entrees["pieces"].items() if mesure_valable(p["mesure"], h)}
     pieces, volets, a_aerer = {}, {}, {}
@@ -407,7 +408,8 @@ def calculer(entrees):
             plan = coeur.planifier({"temperature": t, "limite": p["limite"], "modele": p["modele"]}, fenetres, moment, lat, lon,
                                    serie, entrees["priorite"])
             a_aerer[cle] = {"temperature": valables.get(cle), "serie": plan["serie"], "modele": p["modele"], "limite": p["limite"],
-                            "k": p["k_aeration"], "ouverte": p["ouverte"], "froid": plan["froid"], "aeree": p.get("aeree", True)}
+                            "k": p["k_aeration"], "ouverte": p["ouverte"], "froid": plan["froid"], "aeree": p.get("aeree", True),
+                            "loin": aeration.chaleur_lointaine(plan["serie"][-1], p["modele"], p["limite"], fenetres, suite)}
         soleil = plan["soleil"] if plan else coeur.blocs_de_soleil(fenetres, moment, lat, lon, ciel_moyen)
         prevus = {}
         for f in fenetres:

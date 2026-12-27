@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 392" width="360" height="392" role="img" font-family="sans-serif">
+<title>La page Aération</title>
+<desc>Exemple de la première page. En haut, la prochaine plage : de 22 h 15 à 7 h 30, la chambre peut perdre environ 2,4 degrés. En dessous, la température dehors et, pour chaque pièce, sa température et ses heures.</desc>
+<style>
+.fond{fill:#F7F7F5}.carte{fill:#FFFFFF;stroke:#8A8A8A}.t{fill:#222222}.d{fill:#555555}.axe{stroke:#8A8A8A}.bleu{fill:#1D6FB8}.tb{fill:#1D6FB8}.orange{fill:#C2410C}.to{fill:#C2410C}.pale{fill:#CFE6F7}.chaud{fill:#FBE3CF}.gris{fill:#DDDDDD}.blanc{fill:#FFFFFF}
+@media (prefers-color-scheme:dark){.fond{fill:#1F2226}.carte{fill:#2A2E33;stroke:#8F959C}.t{fill:#F1F1F1}.d{fill:#C4C8CC}.axe{stroke:#8F959C}.bleu{fill:#7CBCF2}.tb{fill:#7CBCF2}.orange{fill:#FF9A62}.to{fill:#FF9A62}.pale{fill:#35536B}.chaud{fill:#5E4030}.gris{fill:#4A4F55}.blanc{fill:#1F2226}}
+</style>
+<rect class="fond" width="360" height="392" rx="14"/>
+<text x="180" y="30" font-size="18" text-anchor="middle" class="t" font-weight="bold">La page Aération (exemple)</text>
+<rect class="carte" x="14" y="46" width="332" height="128" rx="10" stroke-width="1.5"/>
+<text x="28" y="70" font-size="13" text-anchor="start" class="d">Prochaine aération</text>
+<text x="28" y="104" font-size="24" text-anchor="start" class="t" font-weight="bold">De 22 h 15 à 7 h 30</text>
+<text x="28" y="130" font-size="13" text-anchor="start" class="t">« Chambre » peut perdre environ 2,4 °C.</text>
+<circle class="bleu" cx="326" cy="66" r="12"/>
+<text x="326" y="71" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">1</text>
+<text x="28" y="158" font-size="12" text-anchor="start" class="d">Rien à faire ? La raison s'affiche ici.</text>
+<rect class="carte" x="14" y="186" width="332" height="140" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="326" cy="206" r="12"/>
+<text x="326" y="211" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">2</text>
+<text x="28" y="210" font-size="13" text-anchor="start" class="d">Pièce</text>
+<text x="170" y="210" font-size="13" text-anchor="end" class="d">°C</text>
+<text x="190" y="210" font-size="13" text-anchor="start" class="d">Aérer</text>
+<text x="28" y="236" font-size="14" text-anchor="start" class="t">Dehors</text>
+<text x="170" y="236" font-size="14" text-anchor="end" class="t">28,0</text>
+<text x="190" y="236" font-size="13" text-anchor="start" class="t"></text>
+<text x="28" y="261" font-size="14" text-anchor="start" class="t">Séjour</text>
+<text x="170" y="261" font-size="14" text-anchor="end" class="t">26,5</text>
+<text x="190" y="261" font-size="13" text-anchor="start" class="t">de 22 h 45 à 7 h 30</text>
+<text x="28" y="286" font-size="14" text-anchor="start" class="t">Chambre</text>
+<text x="170" y="286" font-size="14" text-anchor="end" class="t">27,0</text>
+<text x="190" y="286" font-size="13" text-anchor="start" class="t">de 22 h 15 à 7 h 30</text>
+<text x="28" y="311" font-size="14" text-anchor="start" class="t">Bureau</text>
+<text x="170" y="311" font-size="14" text-anchor="end" class="t">23,0</text>
+<text x="190" y="311" font-size="13" text-anchor="start" class="t">inutile</text>
+<circle class="bleu" cx="30" cy="348" r="12"/>
+<text x="30" y="353" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">1</text>
+<text x="50" y="353" font-size="13" text-anchor="start" class="t">Quand ouvrir et quand refermer</text>
+<circle class="bleu" cx="30" cy="376" r="12"/>
+<text x="30" y="381" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">2</text>
+<text x="50" y="381" font-size="13" text-anchor="start" class="t">Le détail de chaque pièce</text>
+</svg>

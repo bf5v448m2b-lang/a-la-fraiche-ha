@@ -16,7 +16,7 @@ from .conftest import (ETAT, METEO, MIDI, NORD, OUEST, PYSCRIPT, REEL, SOLEIL_PA
 
 ACTIF = {"pilotage_reel": True}
 MAXIMUM = "sensor.salon_maximum_prevu"
-LIMITE = "number.salon_limite"
+LIMITE = "number.a_la_fraiche_temperature_a_ne_pas_depasser"
 
 
 def cibles(appels):
@@ -36,7 +36,8 @@ async def test_simulation_par_defaut_aucun_ordre(hass, monde, freezer):
         await passer(hass, freezer, c, secondes=300)
     await passer(hass, freezer, c, SOLEIL_PASSE)
     assert monde.fermer == [] and monde.ouvrir == []
-    journal = hass.states.get(ETAT).attributes["journal"]
+    journal = c.memoire["journal"]
+    assert hass.states.get(ETAT).attributes["derniere_decision"] == journal[0]
     assert len(journal) == 2                                    # une seule ligne par décision, la plus récente d'abord
     assert "Aurait rouvert « Volet sud »" in journal[0] and "Aurait fermé « Volet sud »" in journal[1]
     assert hass.data[CLE_COORDINATION]["soleil"]["reel"] is False and hass.data[CLE_COORDINATION]["ordres"] == {}
@@ -49,7 +50,8 @@ async def test_maximum_prevu(hass, monde):
     a = etat.attributes
     assert a["sans_protection"] > a["avec_protection"] > 25 and float(etat.state) == a["sans_protection"]
     assert a["volets_a_fermer"][0]["volet"] == "Volet sud" and a["volets_a_fermer"][0]["de"] < a["volets_a_fermer"][0]["a"]
-    assert "limite 25 °C" in a["raison"]
+    assert "limite 25 °C" in a["raison"] and a["actuelle"] == 24.0
+    assert a["volets"].startswith("Fermés de 1") and " à 1" in a["volets"]
 
 
 # ------------------------------------------------------------------ pilotage réel
@@ -193,7 +195,8 @@ async def test_reglages_sans_rechargement(hass, monde):
     await hass.services.async_call("number", "set_value", {"entity_id": LIMITE, "value": 26.5}, blocking=True)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert entree.runtime_data is c
-    assert entree.options["reglages"] == {"isolation": True, "protection": False, "priorite": "fraicheur", "ouverture": "07:15"}
+    assert entree.options["reglages"] == {"isolation": True, "protection": False, "priorite": "fraicheur", "ouverture": "07:15",
+                                           "limite": 26.5}
     assert hass.states.get(LIMITE).state == "26.5" and hass.states.get("time.a_la_fraiche_ouverture_au_plus_tot").state == "07:15:00"
     assert hass.states.get("select.a_la_fraiche_priorite").state == "fraicheur"
     assert "25,5 °C" in hass.states.get(MAXIMUM).attributes["raison"]       # 26,5 moins 1 °C avec la priorité Fraîcheur
@@ -292,7 +295,8 @@ async def test_message_du_soir_puis_silence(hass, monde, freezer):
     monde.courbe = nuit_fraiche
     freezer.move_to(a_paris(15, 20, 30))
     monde.thermometre(26.0)
-    entree = creer_entree(notification="notify.mobile_app_exemple", thermometre=DEHORS)
+    # Standards désactivées la nuit : l'ouverture, à 1 h, ne sonne pas.
+    entree = creer_entree(notification="notify.mobile_app_exemple", thermometre=DEHORS, reglages={"alerte_ouvrir": "normale"})
     c = await monter(hass, entree)
     await vivre(hass, freezer, monde, c, a_paris(15, 20, 30), a_paris(15, 20, 55), nuit_fraiche)
     assert monde.messages == []
@@ -313,6 +317,108 @@ async def test_message_du_soir_puis_silence(hass, monde, freezer):
     assert len(monde.messages) == 1
     await vivre(hass, freezer, monde, c, a_paris(16, 1, 0), a_paris(16, 2, 30), nuit_fraiche)
     assert len(monde.messages) == 1 and hass.states.get(MOMENT_AERER).state == "on"
+
+
+def internes(hass):
+    """Messages d'À la fraîche dans le centre de notifications de Home Assistant."""
+    return [n["message"] for n in hass.data.get("persistent_notification", {}).values() if n["notification_id"] == "a_la_fraiche_aeration"]
+
+
+async def soir_puis_matin(hass, freezer, monde, **reglages):
+    """Sans notification pour ouvrir : seules comptent ici la prévision et la fermeture."""
+    reglages = dict({"alerte_ouvrir": "non"}, **reglages)
+    monde.courbe = nuit_fraiche
+    freezer.move_to(a_paris(15, 20, 30))
+    monde.thermometre(26.0)
+    c = await monter(hass, creer_entree(notification="notify.mobile_app_exemple", thermometre=DEHORS, reglages=reglages))
+    await vivre(hass, freezer, monde, c, a_paris(15, 20, 30), a_paris(15, 21, 10), nuit_fraiche)
+    assert len(monde.messages) == 1 and monde.effacements == [] and internes(hass) == [monde.messages[0].data["message"]]
+    fin = dt.datetime.fromtimestamp(c.memoire["aerer"]["creneau"]["fin"], dt.timezone.utc)
+    return c, fin
+
+
+async def test_notification_refermez_effacee_deux_heures_apres(hass, monde, freezer):
+    c, _fin = await soir_puis_matin(hass, freezer, monde)
+    instant = a_paris(15, 21, 15)
+    while len(monde.messages) == 1 and instant < a_paris(16, 12):
+        await vivre(hass, freezer, monde, c, instant, instant, nuit_fraiche)
+        instant += dt.timedelta(minutes=5)
+    assert "refermez" in monde.messages[1].data["message"] and monde.effacements == []        # elle a remplacé celle du soir
+    envoi = instant - dt.timedelta(minutes=5)
+    await vivre(hass, freezer, monde, c, instant, envoi + dt.timedelta(minutes=115), nuit_fraiche)
+    assert monde.effacements == [] and internes(hass) == [monde.messages[1].data["message"]]
+    # Un redémarrage entre-temps n'oublie pas de l'effacer.
+    entree = c.entry
+    assert await hass.config_entries.async_reload(entree.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await vivre(hass, freezer, monde, entree.runtime_data, envoi + dt.timedelta(minutes=120), envoi + dt.timedelta(minutes=140), nuit_fraiche)
+    assert len(monde.effacements) == 1 and len(monde.messages) == 2 and internes(hass) == []
+
+
+async def test_sans_rappel_le_message_du_soir_s_efface_a_la_fin(hass, monde, freezer):
+    c, _fin = await soir_puis_matin(hass, freezer, monde, alerte_fermer="non")
+    instant = a_paris(15, 21, 15)
+    while not monde.effacements and instant < a_paris(16, 12):
+        assert c.memoire["aerer"]["creneau"] is not None
+        await vivre(hass, freezer, monde, c, instant, instant, nuit_fraiche)
+        instant += dt.timedelta(minutes=5)
+    assert len(monde.effacements) == 1 and len(monde.messages) == 1 and instant > a_paris(16, 3)
+
+
+@pytest.mark.parametrize("reglages", [
+    {"alerte_ouvrir": "non"}, {"alerte_ouvrir": "normale", "calme_debut": "12:00", "calme_fin": "18:00"},
+    {"sourdine": True, "sourdine_debut": "12:00", "sourdine_fin": "18:00"}])
+async def test_pas_d_alerte(hass, monde, freezer, reglages):
+    monde.degres = 19.0
+    monde.thermometre(19.0, DEHORS)
+    monde.thermometre(26.0)
+    c = await monter(hass, creer_entree(notification="notify.mobile_app_exemple", thermometre=DEHORS, reglages=reglages))
+    await vivre(hass, freezer, monde, c, MIDI + dt.timedelta(minutes=5), MIDI + dt.timedelta(minutes=15), lambda _m: 19.0)
+    assert hass.states.get(MOMENT_AERER).state == "on" and monde.messages == [] and internes(hass) == []
+
+
+@pytest.mark.parametrize(("reglages", "attendue"), [
+    ({}, True), ({"alerte_ouvrir": "normale"}, False), ({"alerte_fermer": "non"}, True), ({"jour": True}, False),
+    ({"jour": True, "discret": False}, True), ({"discret_fin": "14:00"}, False), ({"discret_debut": "14:00", "discret_fin": "12:00"}, True),
+    ({"calme_debut": "12:00", "calme_fin": "18:00"}, True), ({"sourdine": True}, True)])
+async def test_ouvrir_en_urgence(hass, monde, freezer, reglages, attendue):
+    """Il est 13 h : « ouvrez » est urgent selon le choix et la plage."""
+    monde.degres = 19.0
+    monde.thermometre(19.0, DEHORS)
+    monde.thermometre(26.0)
+    c = await monter(hass, creer_entree(notification="notify.mobile_app_exemple", thermometre=DEHORS, reglages=reglages))
+    await vivre(hass, freezer, monde, c, MIDI + dt.timedelta(minutes=5), MIDI + dt.timedelta(minutes=15), lambda _m: 19.0)
+    assert "C'est le moment d'ouvrir" in monde.messages[0].data["message"]
+    urgence = monde.messages[0].data["data"].get("push")
+    assert urgence == ({"interruption-level": "time-sensitive"} if attendue else None)
+
+
+async def test_urgence_a_la_fermeture_seulement(hass, monde, freezer):
+    """Le message du soir est une information : jamais urgent. « Refermez » l'est dans la plage."""
+    c, _fin = await soir_puis_matin(hass, freezer, monde, alerte_ouvrir="normale")
+    await vivre(hass, freezer, monde, c, a_paris(15, 21, 15), a_paris(16, 12), nuit_fraiche)
+    assert [("push" in m.data["data"]) for m in monde.messages] == [False, True]
+
+
+async def test_sans_telephone_le_message_reste_dans_home_assistant(hass, monde, freezer):
+    monde.courbe = nuit_fraiche
+    freezer.move_to(a_paris(15, 20, 30))
+    monde.thermometre(26.0)
+    c = await monter(hass, creer_entree(thermometre=DEHORS))
+    await vivre(hass, freezer, monde, c, a_paris(15, 20, 30), a_paris(15, 21, 10), nuit_fraiche)
+    assert monde.messages == [] and len(internes(hass)) == 1 and internes(hass)[0].startswith("Cette nuit : ouvrez")
+    await basculer(hass, "switch.a_la_fraiche_conseils_d_aeration", "turn_off")
+    await vivre(hass, freezer, monde, c, a_paris(15, 21, 15), a_paris(16, 12), nuit_fraiche)
+    assert internes(hass) == []                                 # éteints entre-temps : elle s'efface quand même
+
+
+async def test_autre_destinataire_jamais_d_ordre_d_effacement(hass, monde, freezer):
+    recus = async_mock_service(hass, "notify", "courriel")
+    c = await monter(hass, creer_entree(notification="notify.courriel"))
+    await c._notifier_personne("notify.courriel", "Bonjour")
+    await c._effacer_notification("notify.courriel")
+    await hass.async_block_till_done()
+    assert [dict(a.data) for a in recus] == [{"title": "À la fraîche", "message": "Bonjour"}]
 
 
 async def test_ouvrez_maintenant_verifie(hass, monde, freezer):
@@ -355,19 +461,20 @@ async def test_messages_d_aeration_eteints(hass, monde, freezer, cas):
     assert monde.messages == [] and hass.states.get(DEBUT).state != "unknown"
 
 
-async def test_heure_du_message_22_h_au_plus_tard(hass, monde):
+async def test_bornes_de_la_prevision(hass, monde):
     await monter(hass, creer_entree())
-    entite = "time.a_la_fraiche_message_d_aeration_du_soir"
+    entite = "time.a_la_fraiche_heure_de_la_prevision"
     assert hass.states.get(entite).state == "21:00:00"
 
     async def regler(heure):
         await hass.services.async_call("time", "set_value", {"entity_id": entite, "time": heure}, blocking=True)
-    await regler("22:00:00")
-    for refusee in ("22:01:00", "23:00:00", "07:00:00"):
+    await regler("17:00:00")
+    await regler("23:00:00")
+    for refusee in ("23:01:00", "16:59:00", "07:00:00"):
         with pytest.raises(ServiceValidationError):
             await regler(refusee)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert hass.states.get(entite).state == "22:00:00"
+    assert hass.states.get(entite).state == "23:00:00"
 
 
 CLIM = "climate.exemple_salon"

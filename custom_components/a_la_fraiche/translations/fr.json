@@ -1,31 +1,33 @@
 {
   "config": {
     "abort": {
-      "single_instance_allowed": "Cette intégration est déjà installée."
+      "single_instance_allowed": "Cette intégration est déjà installée.",
+      "utiliser_redoux": "Rien n'a été installé. La protection contre la chaleur se règle dans Redoux, page Volets."
     },
     "create_entry": {
-      "default": "C'est prêt, en simulation : aucun volet ne bougera pour l'instant. Ajoutez vos pièces et leurs fenêtres depuis la page de l'intégration, avec le bouton « Ajouter une pièce ». Le journal dira ce que l'intégration aurait fait. Quand il vous convient, allumez l'interrupteur « Pilotage réel ».",
-      "reprise": "C'est prêt, en simulation : aucun volet ne bougera pour l'instant. Vos pièces sont reprises de Redoux ; vérifiez leurs fenêtres depuis la page de l'intégration. Le journal dira ce que l'intégration aurait fait. Quand il vous convient, allumez l'interrupteur « Pilotage réel »."
+      "default": "C'est prêt, en simulation : aucun volet ne bougera. Ajoutez vos pièces et leurs fenêtres avec « Ajouter une pièce ». Quand les décisions vous conviennent, allumez « Pilotage réel ».",
+      "reprise": "C'est prêt, en simulation : aucun volet ne bougera. Vos pièces sont reprises de Redoux ; vérifiez leurs fenêtres. Quand les décisions vous conviennent, allumez « Pilotage réel »."
     },
     "error": {
       "meteo_muette": "Cette météo n'a pas répondu. Attendez quelques minutes et validez de nouveau, ou choisissez une autre météo.",
       "meteo_sans_heures": "Cette météo ne donne pas de prévisions heure par heure. Choisissez-en une autre.",
       "meteo_trop_courte": "Cette météo donne moins de dix-huit heures de prévisions. Choisissez-en une autre.",
-      "nuages_illisibles": "Ce capteur ne donne pas de nombre en ce moment. Choisissez-en un autre, ou laissez le champ vide."
+      "nuages_illisibles": "Ce capteur ne donne pas de nombre en ce moment. Choisissez-en un autre, ou laissez le champ vide.",
+      "heure_annonce": "Choisissez une heure entre 17 h et 23 h."
     },
     "step": {
       "piece_redoux": {
         "data": {
           "inertie": "Inertie",
-          "limite": "Température à ne pas dépasser",
-          "surface": "Surface au sol"
+          "surface": "Surface au sol",
+          "zone_ha": "Pièce de Home Assistant"
         },
         "data_description": {
           "inertie": "Légère : ossature bois, combles. Moyenne : murs isolés par l'intérieur, sol carrelé. Lourde : murs en pierre ou en béton apparents à l'intérieur, dalle épaisse. En cas de doute : moyenne. L'intégration corrige ensuite avec vos mesures.",
-          "limite": "Au-dessus, vous trouvez la pièce trop chaude. Vous pourrez la changer à tout moment.",
-          "surface": "La surface de la pièce, à un ou deux mètres carrés près."
+          "surface": "La surface de la pièce, à un ou deux mètres carrés près.",
+          "zone_ha": "Proposée d'après Redoux, le nom de la pièce ou son thermomètre. Changez-la si besoin."
         },
-        "description": "Redoux a déjà donné le thermomètre et les fenêtres de cette pièce (nombre de fenêtres : {fenetres}). Il manque trois informations.",
+        "description": "Redoux a déjà donné le thermomètre et les fenêtres de cette pièce (nombre de fenêtres : {fenetres}). Il manque deux informations.",
         "title": "{piece} ({rang} sur {total})"
       },
       "redoux": {
@@ -41,20 +43,77 @@
       "user": {
         "data": {
           "meteo": "Météo",
-          "notification": "Où envoyer les conseils d'aération",
           "nuages": "Capteur de nuages",
           "thermometre": "Thermomètre extérieur",
-          "climatiseurs": "Climatiseurs"
+          "climatiseurs": "Climatiseurs",
+          "limite": "Température à ne pas dépasser",
+          "panneau": "Ajouter une page dans le bandeau latéral"
         },
         "data_description": {
           "meteo": "Elle doit donner des prévisions heure par heure. L'intégration l'essaie quand vous validez.",
-          "notification": "Conseillé : les soirs utiles, votre téléphone reçoit l'heure d'ouvrir et de refermer les fenêtres. Sans destinataire, ces heures restent affichées dans Home Assistant.",
           "nuages": "Facultatif. Un capteur en pourcentage : 0 pour un ciel clair, 100 pour un ciel couvert.",
           "thermometre": "Facultatif. De préférence à l'ombre. Sans lui, les prévisions suffisent.",
-          "climatiseurs": "Facultatif. Tant que l'un d'eux rafraîchit, et pendant 12 heures ensuite, aucun conseil d'ouvrir les fenêtres."
+          "climatiseurs": "Facultatif. Tant que l'un d'eux rafraîchit, et pendant 12 heures ensuite, aucun conseil d'ouvrir les fenêtres.",
+          "limite": "La même pour toute la maison. Vous pourrez la changer à tout moment.",
+          "panneau": "Toute la maison sur un écran."
         },
         "description": "L'intégration prévoit la température de chaque pièce sur deux jours. Si une pièce doit devenir trop chaude, elle ferme les volets nécessaires avant l'arrivée du soleil. Sinon, elle laisse entrer la lumière.\n\nElle commence en simulation : aucun volet ne bouge tant que vous ne l'avez pas décidé.\n\nLes stores bannes, les brise-soleil et tout ce qui craint le vent ne sont pas pris en charge.",
-        "title": "La météo"
+        "title": "La maison"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Vous pouvez recevoir :\n\n- **la prévision du soir** : l'heure d'ouvrir et l'heure de refermer, à l'avance ;\n- **une notification au bon moment**, pour ouvrir puis pour refermer.\n\nUne notification **standard** arrive comme les autres. Une notification **urgente** s'affiche même en mode Concentration.",
+        "data": {
+          "notification": "Téléphone à prévenir",
+          "message_creneau": "Prévision du soir",
+          "heure_annonce": "Heure de la prévision",
+          "alerte_ouvrir": "Notification pour ouvrir",
+          "alerte_fermer": "Notification pour refermer",
+          "calme": "Désactiver les notifications standards",
+          "discret": "Remplacer les notifications urgentes par des standards",
+          "sourdine": "Désactiver les notifications urgentes"
+        },
+        "data_description": {
+          "notification": "Sans téléphone, les messages s'affichent seulement dans Home Assistant.",
+          "message_creneau": "Exemple : « Cette nuit : ouvrez à 1 h 15, refermez à 8 h 30. » Elle est envoyée seulement si aérer est utile.",
+          "heure_annonce": "Entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant.",
+          "alerte_ouvrir": "Envoyée quand il fait vraiment plus frais dehors.",
+          "alerte_fermer": "Envoyée 30 minutes avant l'heure de refermer. Elle disparaît après 2 heures.",
+          "calme": "Seulement à certaines heures, par exemple la nuit. La prévision du soir est toujours envoyée.",
+          "discret": "Seulement à certaines heures. Vous serez prévenu, mais sans urgence.",
+          "sourdine": "Seulement à certaines heures. Vous ne serez pas prévenu."
+        }
+      },
+      "plages": {
+        "title": "Choisir les heures",
+        "description": "Vous pourrez les changer à tout moment sur la page « À la fraîche ».",
+        "data": {
+          "calme_debut": "Standards désactivées de",
+          "calme_fin": "Standards désactivées jusqu'à",
+          "sourdine_debut": "Urgentes désactivées de",
+          "sourdine_fin": "Urgentes désactivées jusqu'à",
+          "discret_debut": "Urgentes remplacées de",
+          "discret_fin": "Urgentes remplacées jusqu'à",
+          "jour": "Ajouter une seconde plage"
+        },
+        "data_description": {
+          "jour": "Pour remplacer aussi les urgentes en journée, par exemple pendant le travail."
+        }
+      },
+      "plage_jour": {
+        "title": "La seconde plage",
+        "data": {
+          "jour_debut": "Urgentes remplacées aussi de",
+          "jour_fin": "Urgentes remplacées aussi jusqu'à"
+        }
+      },
+      "avertissement": {
+        "title": "Redoux est déjà installé",
+        "description": "Redoux contient déjà la protection contre la chaleur et les conseils d'aération. **N'utilisez pas les deux pour la même maison.**\n\nDans Redoux :\n\n1. Ouvrez **Redoux** dans le bandeau, puis **Réglages**.\n2. Dans **Fonctions**, activez **Volets roulants**.\n3. Dans **Volets**, activez **Protection solaire**.\n\nContinuez ici seulement si Redoux ne gère pas votre chauffage.",
+        "menu_options": {
+          "utiliser_redoux": "Utiliser Redoux",
+          "continuer": "Continuer quand même"
+        }
       }
     }
   },
@@ -122,17 +181,17 @@
         "piece": {
           "data": {
             "inertie": "Inertie",
-            "limite": "Température à ne pas dépasser",
             "nom": "Nom de la pièce",
             "surface": "Surface au sol",
-            "thermometre": "Thermomètre"
+            "thermometre": "Thermomètre",
+            "zone_ha": "Pièce de Home Assistant"
           },
           "data_description": {
             "inertie": "Légère : ossature bois, combles. Moyenne : murs isolés par l'intérieur, sol carrelé. Lourde : murs en pierre ou en béton apparents à l'intérieur, dalle épaisse. En cas de doute : moyenne. L'intégration corrige ensuite avec vos mesures.",
-            "limite": "Au-dessus, vous trouvez la pièce trop chaude. Vous pourrez la changer à tout moment.",
             "nom": "Par exemple : Salon.",
             "surface": "La surface de la pièce, à un ou deux mètres carrés près.",
-            "thermometre": "Conseillé. Sans lui, la température est estimée d'après les autres pièces ou la météo, et rien n'est appris pour cette pièce."
+            "thermometre": "Conseillé. Sans lui, la température est estimée d'après les autres pièces ou la météo, et rien n'est appris pour cette pièce.",
+            "zone_ha": "Où ranger cette pièce dans Home Assistant. À l'ajout, laissez vide pour prendre celle du même nom ou, à défaut, celle du thermomètre. Vous pourrez la changer ensuite."
           },
           "title": "La pièce"
         },
@@ -186,7 +245,7 @@
     },
     "number": {
       "limite": {
-        "name": "Limite"
+        "name": "Température à ne pas dépasser"
       }
     },
     "select": {
@@ -196,6 +255,22 @@
           "equilibre": "Équilibre",
           "fraicheur": "Fraîcheur",
           "lumiere": "Lumière"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Notification pour ouvrir",
+        "state": {
+          "non": "Désactivée",
+          "normale": "Standard",
+          "urgente": "Urgente"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Notification pour refermer",
+        "state": {
+          "non": "Désactivée",
+          "normale": "Standard",
+          "urgente": "Urgente"
         }
       }
     },
@@ -207,14 +282,14 @@
           "simulation": "Simulation"
         },
         "state_attributes": {
-          "journal": {
-            "name": "Journal"
-          },
           "sans_commande": {
             "name": "Pourquoi rien n'est commandé"
           },
           "volets": {
             "name": "Volets"
+          },
+          "derniere_decision": {
+            "name": "Dernière décision"
           }
         }
       },
@@ -232,6 +307,12 @@
           },
           "volets_a_fermer": {
             "name": "Volets à fermer"
+          },
+          "actuelle": {
+            "name": "Température actuelle"
+          },
+          "volets": {
+            "name": "Volets"
           }
         }
       },
@@ -286,6 +367,9 @@
       "aeration": {
         "name": "Conseils d'aération"
       },
+      "anticiper": {
+        "name": "Anticiper les fortes chaleurs"
+      },
       "isolation": {
         "name": "Isolation de nuit"
       },
@@ -296,13 +380,19 @@
         "name": "Protection solaire"
       },
       "message_creneau": {
-        "name": "Annoncer le créneau d'aération"
+        "name": "Prévision du soir"
       },
-      "message_ouvrir": {
-        "name": "Prévenir au moment d'ouvrir"
+      "calme": {
+        "name": "Désactiver les notifications standards"
       },
-      "message_fermer": {
-        "name": "Prévenir au moment de refermer"
+      "discret": {
+        "name": "Remplacer les notifications urgentes par des standards"
+      },
+      "sourdine": {
+        "name": "Désactiver les notifications urgentes"
+      },
+      "jour": {
+        "name": "La seconde plage"
       }
     },
     "time": {
@@ -310,7 +400,31 @@
         "name": "Ouverture au plus tôt"
       },
       "heure_annonce": {
-        "name": "Message d'aération du soir"
+        "name": "Heure de la prévision"
+      },
+      "calme_debut": {
+        "name": "Standards désactivées de"
+      },
+      "calme_fin": {
+        "name": "Standards désactivées jusqu'à"
+      },
+      "discret_debut": {
+        "name": "Urgentes remplacées de"
+      },
+      "discret_fin": {
+        "name": "Urgentes remplacées jusqu'à"
+      },
+      "sourdine_debut": {
+        "name": "Urgentes désactivées de"
+      },
+      "sourdine_fin": {
+        "name": "Urgentes désactivées jusqu'à"
+      },
+      "jour_debut": {
+        "name": "Urgentes remplacées aussi de"
+      },
+      "jour_fin": {
+        "name": "Urgentes remplacées aussi jusqu'à"
       }
     }
   },
@@ -319,7 +433,7 @@
       "message": "Un autre système pilote déjà les volets pour de vrai. Mettez-le d'abord en simulation, puis allumez cet interrupteur."
     },
     "heure_annonce": {
-      "message": "Le message du soir part entre 17 h et 22 h. Choisissez une heure dans cet intervalle, pour tout savoir avant de vous coucher."
+      "message": "La prévision part entre 17 h et 23 h. Choisissez une heure dans cet intervalle."
     }
   },
   "issues": {
@@ -341,26 +455,83 @@
       "meteo_muette": "Cette météo n'a pas répondu. Attendez quelques minutes et validez de nouveau, ou choisissez une autre météo.",
       "meteo_sans_heures": "Cette météo ne donne pas de prévisions heure par heure. Choisissez-en une autre.",
       "meteo_trop_courte": "Cette météo donne moins de dix-huit heures de prévisions. Choisissez-en une autre.",
-      "nuages_illisibles": "Ce capteur ne donne pas de nombre en ce moment. Choisissez-en un autre, ou laissez le champ vide."
+      "nuages_illisibles": "Ce capteur ne donne pas de nombre en ce moment. Choisissez-en un autre, ou laissez le champ vide.",
+      "heure_annonce": "Choisissez une heure entre 17 h et 23 h."
     },
     "step": {
       "init": {
+        "title": "Que voulez-vous changer ?",
+        "menu_options": {
+          "maison": "La maison",
+          "notifications": "Notifications"
+        }
+      },
+      "maison": {
         "data": {
           "meteo": "Météo",
-          "notification": "Où envoyer les conseils d'aération",
           "nuages": "Capteur de nuages",
           "thermometre": "Thermomètre extérieur",
-          "climatiseurs": "Climatiseurs"
+          "climatiseurs": "Climatiseurs",
+          "limite": "Température à ne pas dépasser",
+          "panneau": "Ajouter une page dans le bandeau latéral"
         },
         "data_description": {
           "meteo": "Elle doit donner des prévisions heure par heure. L'intégration l'essaie quand vous validez.",
-          "notification": "Conseillé : les soirs utiles, votre téléphone reçoit l'heure d'ouvrir et de refermer les fenêtres. Sans destinataire, ces heures restent affichées dans Home Assistant.",
           "nuages": "Facultatif. Un capteur en pourcentage : 0 pour un ciel clair, 100 pour un ciel couvert.",
           "thermometre": "Facultatif. De préférence à l'ombre. Sans lui, les prévisions suffisent.",
-          "climatiseurs": "Facultatif. Tant que l'un d'eux rafraîchit, et pendant 12 heures ensuite, aucun conseil d'ouvrir les fenêtres."
+          "climatiseurs": "Facultatif. Tant que l'un d'eux rafraîchit, et pendant 12 heures ensuite, aucun conseil d'ouvrir les fenêtres.",
+          "limite": "La même pour toute la maison. Vous pourrez la changer à tout moment.",
+          "panneau": "Toute la maison sur un écran."
         },
         "description": "Les pièces et les fenêtres se modifient depuis la page de l'intégration, sur la ligne de chaque pièce.",
-        "title": "Météo et messages"
+        "title": "La maison"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Vous pouvez recevoir :\n\n- **la prévision du soir** : l'heure d'ouvrir et l'heure de refermer, à l'avance ;\n- **une notification au bon moment**, pour ouvrir puis pour refermer.\n\nUne notification **standard** arrive comme les autres. Une notification **urgente** s'affiche même en mode Concentration.",
+        "data": {
+          "notification": "Téléphone à prévenir",
+          "message_creneau": "Prévision du soir",
+          "heure_annonce": "Heure de la prévision",
+          "alerte_ouvrir": "Notification pour ouvrir",
+          "alerte_fermer": "Notification pour refermer",
+          "calme": "Désactiver les notifications standards",
+          "discret": "Remplacer les notifications urgentes par des standards",
+          "sourdine": "Désactiver les notifications urgentes"
+        },
+        "data_description": {
+          "notification": "Sans téléphone, les messages s'affichent seulement dans Home Assistant.",
+          "message_creneau": "Exemple : « Cette nuit : ouvrez à 1 h 15, refermez à 8 h 30. » Elle est envoyée seulement si aérer est utile.",
+          "heure_annonce": "Entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant.",
+          "alerte_ouvrir": "Envoyée quand il fait vraiment plus frais dehors.",
+          "alerte_fermer": "Envoyée 30 minutes avant l'heure de refermer. Elle disparaît après 2 heures.",
+          "calme": "Seulement à certaines heures, par exemple la nuit. La prévision du soir est toujours envoyée.",
+          "discret": "Seulement à certaines heures. Vous serez prévenu, mais sans urgence.",
+          "sourdine": "Seulement à certaines heures. Vous ne serez pas prévenu."
+        }
+      },
+      "plages": {
+        "title": "Choisir les heures",
+        "description": "Vous pourrez les changer à tout moment sur la page « À la fraîche ».",
+        "data": {
+          "calme_debut": "Standards désactivées de",
+          "calme_fin": "Standards désactivées jusqu'à",
+          "sourdine_debut": "Urgentes désactivées de",
+          "sourdine_fin": "Urgentes désactivées jusqu'à",
+          "discret_debut": "Urgentes remplacées de",
+          "discret_fin": "Urgentes remplacées jusqu'à",
+          "jour": "Ajouter une seconde plage"
+        },
+        "data_description": {
+          "jour": "Pour remplacer aussi les urgentes en journée, par exemple pendant le travail."
+        }
+      },
+      "plage_jour": {
+        "title": "La seconde plage",
+        "data": {
+          "jour_debut": "Urgentes remplacées aussi de",
+          "jour_fin": "Urgentes remplacées aussi jusqu'à"
+        }
       }
     }
   },
@@ -388,6 +559,13 @@
         "s": "Sud",
         "se": "Sud-est",
         "so": "Sud-ouest"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Désactivée",
+        "normale": "Standard",
+        "urgente": "Urgente"
       }
     }
   }

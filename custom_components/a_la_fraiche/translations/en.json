@@ -1,31 +1,33 @@
 {
   "config": {
     "abort": {
-      "single_instance_allowed": "This integration is already installed."
+      "single_instance_allowed": "This integration is already installed.",
+      "utiliser_redoux": "Nothing was installed. Heat protection is set in Redoux, on the Volets page."
     },
     "create_entry": {
-      "default": "All set, in simulation mode: no shutter will move for now. Add your rooms and their windows from the integration page with the \"Add a room\" button. The log will tell you what the integration would have done. Once you are happy with it, turn on the \"Live control\" switch.",
-      "reprise": "All set, in simulation mode: no shutter will move for now. Your rooms were imported from Redoux; check their windows from the integration page. The log will tell you what the integration would have done. Once you are happy with it, turn on the \"Live control\" switch."
+      "default": "Ready, in simulation mode: no shutter will move. Add your rooms and their windows with “Add a room”. When you are happy with the decisions, turn on “Live control”.",
+      "reprise": "Ready, in simulation mode: no shutter will move. Your rooms were taken over from Redoux; check their windows. When you are happy with the decisions, turn on “Live control”."
     },
     "error": {
       "meteo_muette": "This weather service did not answer. Wait a few minutes and submit again, or choose another one.",
       "meteo_sans_heures": "This weather service has no hourly forecast. Choose another one.",
       "meteo_trop_courte": "This weather service forecasts less than eighteen hours ahead. Choose another one.",
-      "nuages_illisibles": "This sensor has no numeric value right now. Choose another one, or leave the field empty."
+      "nuages_illisibles": "This sensor has no numeric value right now. Choose another one, or leave the field empty.",
+      "heure_annonce": "Choose a time between 17:00 and 23:00."
     },
     "step": {
       "piece_redoux": {
         "data": {
           "inertie": "Thermal mass",
-          "limite": "Temperature not to exceed",
-          "surface": "Floor area"
+          "surface": "Floor area",
+          "zone_ha": "Home Assistant area"
         },
         "data_description": {
           "inertie": "Light: timber frame, attic rooms. Medium: walls insulated on the inside, tiled floor. Heavy: exposed stone or concrete walls indoors, thick slab. When in doubt: medium. The integration then corrects it with your measurements.",
-          "limite": "Above this, you find the room too warm. You can change it at any time.",
-          "surface": "The size of the room, give or take a square metre or two."
+          "surface": "The size of the room, give or take a square metre or two.",
+          "zone_ha": "Suggested from Redoux, the room name or its thermometer. Change it if needed."
         },
-        "description": "Redoux already provided the thermometer and the windows of this room (number of windows: {fenetres}). Three details are missing.",
+        "description": "Redoux already provided the thermometer and the windows of this room (number of windows: {fenetres}). Two details are missing.",
         "title": "{piece} ({rang} of {total})"
       },
       "redoux": {
@@ -41,20 +43,77 @@
       "user": {
         "data": {
           "meteo": "Weather",
-          "notification": "Where to send airing advice",
           "nuages": "Cloud cover sensor",
           "thermometre": "Outdoor thermometer",
-          "climatiseurs": "Air conditioners"
+          "climatiseurs": "Air conditioners",
+          "limite": "Temperature not to exceed",
+          "panneau": "Add a page to the sidebar"
         },
         "data_description": {
           "meteo": "It must provide an hourly forecast. The integration tries it when you submit.",
-          "notification": "Recommended: on evenings when it helps, your phone gets the times to open and close the windows. Without a recipient, these times stay visible in Home Assistant.",
           "nuages": "Optional. A sensor in percent: 0 for a clear sky, 100 for an overcast one.",
           "thermometre": "Optional. Preferably in the shade. Without it, the forecast is enough.",
-          "climatiseurs": "Optional. While one of them is cooling, and for 12 hours afterwards, there is no advice to open the windows."
+          "climatiseurs": "Optional. While one of them is cooling, and for 12 hours afterwards, there is no advice to open the windows.",
+          "limite": "The same for the whole house. You can change it at any time.",
+          "panneau": "The whole house on one screen."
         },
         "description": "The integration predicts the temperature of each room over two days. If a room is going to get too warm, it closes the shutters it needs to before the sun arrives. Otherwise, it lets the light in.\n\nIt starts in simulation mode: no shutter moves until you decide so.\n\nAwnings, sun louvres and anything that wind can damage are not supported.",
-        "title": "Weather"
+        "title": "The house"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "You can receive the following.\n\n- **the evening forecast**: when to open and when to close, in advance;\n- **a notification at the right time**, to open and then to close.\n\nA **standard** notification arrives like any other. An **urgent** one shows even in Focus mode.",
+        "data": {
+          "notification": "Phone to notify",
+          "message_creneau": "Evening forecast",
+          "heure_annonce": "Forecast time",
+          "alerte_ouvrir": "Notification to open",
+          "alerte_fermer": "Notification to close",
+          "calme": "Turn off standard notifications",
+          "discret": "Replace urgent notifications with standard ones",
+          "sourdine": "Turn off urgent notifications"
+        },
+        "data_description": {
+          "notification": "Without a phone, messages only show in Home Assistant.",
+          "message_creneau": "For example, when to open tonight and when to close. It is only sent if airing helps.",
+          "heure_annonce": "Between 17:00 and 23:00. If you need to open earlier, it is sent 30 minutes before.",
+          "alerte_ouvrir": "Sent when it is really cooler outside.",
+          "alerte_fermer": "Sent 30 minutes before it is time to close. It disappears after 2 hours.",
+          "calme": "Only at certain hours, for example at night. The evening forecast is always sent.",
+          "discret": "Only at certain hours. You will be notified, but without urgency.",
+          "sourdine": "Only at certain hours. You will not be notified."
+        }
+      },
+      "plages": {
+        "title": "Choose the hours",
+        "description": "You can change them at any time on the “À la fraîche” page.",
+        "data": {
+          "calme_debut": "Standard ones off from",
+          "calme_fin": "Standard ones off until",
+          "sourdine_debut": "Urgent ones off from",
+          "sourdine_fin": "Urgent ones off until",
+          "discret_debut": "Urgent ones replaced from",
+          "discret_fin": "Urgent ones replaced until",
+          "jour": "Add a second time range"
+        },
+        "data_description": {
+          "jour": "To also replace urgent ones during the day, for example at work."
+        }
+      },
+      "plage_jour": {
+        "title": "The second time range",
+        "data": {
+          "jour_debut": "Urgent ones also replaced from",
+          "jour_fin": "Urgent ones also replaced until"
+        }
+      },
+      "avertissement": {
+        "title": "Redoux is already installed",
+        "description": "Redoux already includes heat protection and airing advice. **Do not use both for the same house.**\n\nHere is how in Redoux.\n\n1. Open **Redoux** in the sidebar, then **Réglages**.\n2. Under **Fonctions**, turn on **Volets roulants**.\n3. Under **Volets**, turn on **Protection solaire**.\n\nOnly continue here if Redoux does not manage your heating.",
+        "menu_options": {
+          "utiliser_redoux": "Use Redoux",
+          "continuer": "Continue anyway"
+        }
       }
     }
   },
@@ -122,17 +181,17 @@
         "piece": {
           "data": {
             "inertie": "Thermal mass",
-            "limite": "Temperature not to exceed",
             "nom": "Room name",
             "surface": "Floor area",
-            "thermometre": "Thermometer"
+            "thermometre": "Thermometer",
+            "zone_ha": "Home Assistant area"
           },
           "data_description": {
             "inertie": "Light: timber frame, attic rooms. Medium: walls insulated on the inside, tiled floor. Heavy: exposed stone or concrete walls indoors, thick slab. When in doubt: medium. The integration then corrects it with your measurements.",
-            "limite": "Above this, you find the room too warm. You can change it at any time.",
             "nom": "For example: Living room.",
             "surface": "The size of the room, give or take a square metre or two.",
-            "thermometre": "Recommended. Without it, the temperature is estimated from the other rooms or the weather, and nothing is learned for this room."
+            "thermometre": "Recommended. Without it, the temperature is estimated from the other rooms or the weather, and nothing is learned for this room.",
+            "zone_ha": "Where this room goes in Home Assistant. When adding a room, leave empty to use the area with the same name or, failing that, the thermometer's area. You can change it later."
           },
           "title": "The room"
         },
@@ -186,7 +245,7 @@
     },
     "number": {
       "limite": {
-        "name": "Limit"
+        "name": "Temperature not to exceed"
       }
     },
     "select": {
@@ -196,6 +255,22 @@
           "equilibre": "Balanced",
           "fraicheur": "Coolness",
           "lumiere": "Light"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Notification to open",
+        "state": {
+          "non": "Off",
+          "normale": "Standard",
+          "urgente": "Urgent"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Notification to close",
+        "state": {
+          "non": "Off",
+          "normale": "Standard",
+          "urgente": "Urgent"
         }
       }
     },
@@ -207,14 +282,14 @@
           "simulation": "Simulation"
         },
         "state_attributes": {
-          "journal": {
-            "name": "Log"
-          },
           "sans_commande": {
             "name": "Why nothing is operated"
           },
           "volets": {
             "name": "Shutters"
+          },
+          "derniere_decision": {
+            "name": "Latest decision"
           }
         }
       },
@@ -232,6 +307,12 @@
           },
           "volets_a_fermer": {
             "name": "Shutters to close"
+          },
+          "actuelle": {
+            "name": "Current temperature"
+          },
+          "volets": {
+            "name": "Shutters"
           }
         }
       },
@@ -286,6 +367,9 @@
       "aeration": {
         "name": "Airing advice"
       },
+      "anticiper": {
+        "name": "Plan ahead for hot weather"
+      },
       "isolation": {
         "name": "Night insulation"
       },
@@ -296,13 +380,19 @@
         "name": "Sun protection"
       },
       "message_creneau": {
-        "name": "Announce the airing window"
+        "name": "Evening forecast"
       },
-      "message_ouvrir": {
-        "name": "Tell me when to open"
+      "calme": {
+        "name": "Turn off standard notifications"
       },
-      "message_fermer": {
-        "name": "Tell me when to close"
+      "discret": {
+        "name": "Replace urgent notifications with standard ones"
+      },
+      "sourdine": {
+        "name": "Turn off urgent notifications"
+      },
+      "jour": {
+        "name": "The second time range"
       }
     },
     "time": {
@@ -310,7 +400,31 @@
         "name": "Earliest opening"
       },
       "heure_annonce": {
-        "name": "Evening airing message"
+        "name": "Forecast time"
+      },
+      "calme_debut": {
+        "name": "Standard ones off from"
+      },
+      "calme_fin": {
+        "name": "Standard ones off until"
+      },
+      "discret_debut": {
+        "name": "Urgent ones replaced from"
+      },
+      "discret_fin": {
+        "name": "Urgent ones replaced until"
+      },
+      "sourdine_debut": {
+        "name": "Urgent ones off from"
+      },
+      "sourdine_fin": {
+        "name": "Urgent ones off until"
+      },
+      "jour_debut": {
+        "name": "Urgent ones also replaced from"
+      },
+      "jour_fin": {
+        "name": "Urgent ones also replaced until"
       }
     }
   },
@@ -319,7 +433,7 @@
       "message": "Another system is already operating the shutters for real. Put it in simulation first, then turn on this switch."
     },
     "heure_annonce": {
-      "message": "The evening message is sent between 17:00 and 22:00. Choose a time in this range, so that you know everything before going to bed."
+      "message": "The forecast is sent between 17:00 and 23:00. Choose a time in this range."
     }
   },
   "issues": {
@@ -341,26 +455,83 @@
       "meteo_muette": "This weather service did not answer. Wait a few minutes and submit again, or choose another one.",
       "meteo_sans_heures": "This weather service has no hourly forecast. Choose another one.",
       "meteo_trop_courte": "This weather service forecasts less than eighteen hours ahead. Choose another one.",
-      "nuages_illisibles": "This sensor has no numeric value right now. Choose another one, or leave the field empty."
+      "nuages_illisibles": "This sensor has no numeric value right now. Choose another one, or leave the field empty.",
+      "heure_annonce": "Choose a time between 17:00 and 23:00."
     },
     "step": {
       "init": {
+        "title": "What would you like to change?",
+        "menu_options": {
+          "maison": "The house",
+          "notifications": "Notifications"
+        }
+      },
+      "maison": {
         "data": {
           "meteo": "Weather",
-          "notification": "Where to send airing advice",
           "nuages": "Cloud cover sensor",
           "thermometre": "Outdoor thermometer",
-          "climatiseurs": "Air conditioners"
+          "climatiseurs": "Air conditioners",
+          "limite": "Temperature not to exceed",
+          "panneau": "Add a page to the sidebar"
         },
         "data_description": {
           "meteo": "It must provide an hourly forecast. The integration tries it when you submit.",
-          "notification": "Recommended: on evenings when it helps, your phone gets the times to open and close the windows. Without a recipient, these times stay visible in Home Assistant.",
           "nuages": "Optional. A sensor in percent: 0 for a clear sky, 100 for an overcast one.",
           "thermometre": "Optional. Preferably in the shade. Without it, the forecast is enough.",
-          "climatiseurs": "Optional. While one of them is cooling, and for 12 hours afterwards, there is no advice to open the windows."
+          "climatiseurs": "Optional. While one of them is cooling, and for 12 hours afterwards, there is no advice to open the windows.",
+          "limite": "The same for the whole house. You can change it at any time.",
+          "panneau": "The whole house on one screen."
         },
         "description": "Rooms and windows are edited from the integration page, on the line of each room.",
-        "title": "Weather and messages"
+        "title": "The house"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "You can receive the following.\n\n- **the evening forecast**: when to open and when to close, in advance;\n- **a notification at the right time**, to open and then to close.\n\nA **standard** notification arrives like any other. An **urgent** one shows even in Focus mode.",
+        "data": {
+          "notification": "Phone to notify",
+          "message_creneau": "Evening forecast",
+          "heure_annonce": "Forecast time",
+          "alerte_ouvrir": "Notification to open",
+          "alerte_fermer": "Notification to close",
+          "calme": "Turn off standard notifications",
+          "discret": "Replace urgent notifications with standard ones",
+          "sourdine": "Turn off urgent notifications"
+        },
+        "data_description": {
+          "notification": "Without a phone, messages only show in Home Assistant.",
+          "message_creneau": "For example, when to open tonight and when to close. It is only sent if airing helps.",
+          "heure_annonce": "Between 17:00 and 23:00. If you need to open earlier, it is sent 30 minutes before.",
+          "alerte_ouvrir": "Sent when it is really cooler outside.",
+          "alerte_fermer": "Sent 30 minutes before it is time to close. It disappears after 2 hours.",
+          "calme": "Only at certain hours, for example at night. The evening forecast is always sent.",
+          "discret": "Only at certain hours. You will be notified, but without urgency.",
+          "sourdine": "Only at certain hours. You will not be notified."
+        }
+      },
+      "plages": {
+        "title": "Choose the hours",
+        "description": "You can change them at any time on the “À la fraîche” page.",
+        "data": {
+          "calme_debut": "Standard ones off from",
+          "calme_fin": "Standard ones off until",
+          "sourdine_debut": "Urgent ones off from",
+          "sourdine_fin": "Urgent ones off until",
+          "discret_debut": "Urgent ones replaced from",
+          "discret_fin": "Urgent ones replaced until",
+          "jour": "Add a second time range"
+        },
+        "data_description": {
+          "jour": "To also replace urgent ones during the day, for example at work."
+        }
+      },
+      "plage_jour": {
+        "title": "The second time range",
+        "data": {
+          "jour_debut": "Urgent ones also replaced from",
+          "jour_fin": "Urgent ones also replaced until"
+        }
       }
     }
   },
@@ -388,6 +559,13 @@
         "s": "South",
         "se": "South-east",
         "so": "South-west"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Off",
+        "normale": "Standard",
+        "urgente": "Urgent"
       }
     }
   }

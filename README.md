@@ -11,7 +11,7 @@ L'intégration prévoit la température de chaque pièce sur 48 heures : météo
 - **Aucune saison à régler.** Par temps froid, le soleil entre toujours.
 - **Vos gestes passent d'abord.** Un volet que vous touchez est laissé tranquille pendant 2 heures au moins.
 - **Chaque décision est expliquée** en français, avec la température prévue.
-- **Aérer de quand à quand.** Les soirs utiles, avant 22 h, un message donne l'heure d'ouvrir et de refermer les fenêtres, même en pleine nuit. Un second, de 7 h à 22 h, confirme le moment, mesures à l'appui. La protection n'y compte jamais.
+- **Aérer de quand à quand.** Les soirs utiles, à l'heure choisie, une prévision donne l'heure d'ouvrir et de refermer. Des notifications préviennent ensuite au bon moment, mesures à l'appui. La protection n'y compte jamais.
 
 ## Ce qu'il vous faut
 
@@ -27,23 +27,23 @@ L'intégration prévoit la température de chaque pièce sur 48 heures : météo
 2. Installez « À la fraîche », puis redémarrez si Home Assistant le demande.
 3. Ajoutez-la dans **Paramètres, Appareils et services**.
 
-Vous utilisez déjà [Redoux](https://github.com/bf5v448m2b-lang/redoux-ha) ? L'assistant propose d'en reprendre les pièces et les fenêtres.
+[Redoux](https://github.com/bf5v448m2b-lang/redoux-ha) chauffe déjà votre maison ? N'installez pas À la fraîche en plus : il contient la même protection.
 
 ## Les premiers jours : simulation
 
-Au départ, aucun volet ne bouge. Le journal note ce que l'intégration aurait fait : « Aurait fermé… ». Lisez-le quelques jours. Quand les décisions vous paraissent justes, allumez **Pilotage réel**.
+Au départ, aucun volet ne bouge. La page **À la fraîche**, dans le bandeau, montre pour chaque pièce ce que l'intégration ferait. Quand les décisions vous paraissent justes, allumez **Pilotage réel**.
 
 ## Limites
 
 - **Volets ouverts ou fermés seulement.** Aucune position intermédiaire, à cause du vent.
 - **Stores bannes, brise-soleil et tout ce qui craint le vent sont exclus.** L'intégration ne surveille pas le vent.
-- Elle ne gère ni l'ouverture du matin ni la fermeture du soir. Redoux, vos automatisations ou vous-même vous en chargez.
+- Elle ne gère ni l'ouverture du matin ni la fermeture du soir. Vos automatisations ou vous-même vous en chargez.
 - Elle réduit la chaleur qui entre. Pendant une longue canicule, la limite peut être dépassée malgré les volets fermés.
 - Version bêta : elle n'a pas encore passé un été complet en pilotage réel.
 
 ## Documentation
 
-- [Le guide](docs/GUIDE.md) : l'assistant pas à pas, mesurer une vitre, trouver une orientation, choisir l'inertie.
+- [Le mode d'emploi illustré](docs/GUIDE.md) : installer, régler les notifications, décrire les fenêtres, utiliser les pages.
 - [Le fonctionnement](docs/FONCTIONNEMENT.md) : comment les décisions sont prises.
 - [Le journal des versions](CHANGELOG.md).
 

@@ -2,6 +2,7 @@
 import datetime as dt
 import os
 import sys
+from unittest.mock import patch
 
 import pytest
 
@@ -31,6 +32,13 @@ def activer_integrations_personnalisees(enable_custom_integrations):
 
 
 @pytest.fixture(autouse=True)
+def sans_interface_web():
+    """Le paquet de l'interface n'est pas installé dans l'environnement d'essai ; la page du bandeau, elle, est bien inscrite."""
+    with patch("homeassistant.components.frontend.async_setup", return_value=True):
+        yield
+
+
+@pytest.fixture(autouse=True)
 async def lieu(hass, freezer):
     """Lieu fictif, heure figée, Home Assistant en français (les noms des entités en dépendent)."""
     freezer.move_to(MIDI)
@@ -57,7 +65,12 @@ def monde(hass, freezer):
     hass.states.async_set(METEO, "sunny", {"supported_features": 2, "temperature_unit": "°C"})
     m.fermer = async_mock_service(hass, "cover", "close_cover")
     m.ouvrir = async_mock_service(hass, "cover", "open_cover")
-    m.messages = async_mock_service(hass, "notify", "mobile_app_exemple")
+    m.messages, m.effacements = [], []
+
+    async def notifier(appel):
+        (m.effacements if appel.data["message"] == "clear_notification" else m.messages).append(appel)
+        assert appel.data["data"]["tag"] == "a_la_fraiche_aeration"
+    hass.services.async_register("notify", "mobile_app_exemple", notifier)
 
     def volet(entite, etat, classe="shutter", capacites=3):
         hass.states.async_set(entite, etat, {"device_class": classe, "supported_features": capacites,
@@ -77,13 +90,13 @@ def fenetre(volet=SUD, orientation=180.0, surface=4.0, piloter=True, **autres):
 
 
 def piece(nom="Salon", fenetres=None, **autres):
-    return dict({"nom": nom, "thermometre": THERMOMETRE, "surface": 20.0, "inertie": "moyenne", "limite": 25.0,
+    return dict({"nom": nom, "thermometre": THERMOMETRE, "surface": 20.0, "inertie": "moyenne",
                  "fenetres": [fenetre()] if fenetres is None else fenetres}, **autres)
 
 
 def creer_entree(pieces=None, reglages=None, **options):
     pieces = [piece()] if pieces is None else pieces
-    return MockConfigEntry(domain=DOMAIN, title=TITRE, data={}, unique_id=DOMAIN,
+    return MockConfigEntry(domain=DOMAIN, title=TITRE, data={}, unique_id=DOMAIN, minor_version=3,
                            options=dict({"meteo": METEO, "reglages": reglages or {}}, **options),
                            subentries_data=[{"subentry_type": "piece", "title": p["nom"], "unique_id": None, "data": p}
                                             for p in pieces])

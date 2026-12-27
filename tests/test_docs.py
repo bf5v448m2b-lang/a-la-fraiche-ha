@@ -14,7 +14,7 @@ RACINE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(RACINE, "custom_components", "a_la_fraiche"))
 import coeur  # noqa: E402
 
-PAGES = {"README.md": 480, "CHANGELOG.md": 200, "docs/GUIDE.md": 1150, "docs/FONCTIONNEMENT.md": 1330}
+PAGES = {"README.md": 480, "CHANGELOG.md": 300, "docs/GUIDE.md": 1350, "docs/FONCTIONNEMENT.md": 1420}
 
 
 def lire(chemin):
@@ -70,7 +70,8 @@ def test_aucune_coordonnee_ni_adresse():
 def test_schemas():
     dossier = os.path.join(RACINE, "docs", "images")
     noms = sorted(n for n in os.listdir(dossier) if n.endswith(".svg"))
-    assert noms == ["budget-soleil.svg", "mesurer-fenetre.svg"]
+    assert noms == ["budget-soleil.svg", "heures-notifications.svg", "mesurer-fenetre.svg", "page-aeration.svg", "page-reglages.svg",
+                    "parcours.svg", "soiree.svg"]
     pages = "".join(lire(p) for p in PAGES)
     for nom in noms:
         source = lire(os.path.join("docs", "images", nom))
@@ -119,8 +120,8 @@ def test_noms_des_reglages():
     if not os.path.exists(os.path.join(RACINE, chemin)):
         return
     interface, guide = lire(chemin), lire("docs/GUIDE.md")
-    for nom in ("Pilotage réel", "Protection solaire", "Isolation de nuit", "Conseils d'aération", "Priorité", "Lumière",
-                "Équilibre", "Fraîcheur", "Limite", "Ouverture au plus tôt", "Ajouter une pièce", "Dans le toit",
+    for nom in ("Pilotage réel", "Protection solaire", "Isolation de nuit", "Conseils d'aération", "Heure de la prévision", "Notification pour ouvrir", "Désactiver les notifications standards", "Remplacer les notifications urgentes par des standards", "Priorité", "Lumière",
+                "Équilibre", "Fraîcheur", "Température à ne pas dépasser", "Ouverture au plus tôt", "Ajouter une pièce", "Dans le toit",
                 "Soleil caché en dessous de", "Soleil caché au-dessus de"):
         assert nom in interface.replace("’", "'") and nom in guide, nom
 

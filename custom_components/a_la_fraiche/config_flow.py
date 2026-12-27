@@ -8,8 +8,15 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector as sel
 from homeassistant.util import dt as dt_util
 
-from . import coeur, maison, meteo
-from .const import DOMAIN, DOMAINE_REDOUX, LIMITE_MAX, LIMITE_MIN, TITRE, TYPE_PIECE
+from . import aeration, coeur, maison, meteo, pieces_ha
+from .const import (CLE_PANNEAU, CLE_REGLAGES, DOMAIN, DOMAINE_REDOUX, LIMITE_MAX, LIMITE_MIN, REGLAGES_DEFAUT, TITRE,
+                    TYPE_PIECE, ALERTES)
+
+# Ce que demande chaque écran : des options, et des réglages que les entités changent ensuite sans rechargement.
+CHAMPS_MAISON, REGLAGES_MAISON = ("meteo", "thermometre", "nuages", "climatiseurs", CLE_PANNEAU), ("limite",)
+PLAGES = tuple([nom + bord for nom in ("calme", "sourdine", "discret", "jour") for bord in ("_debut", "_fin")])
+CHAMPS_MESSAGES, REGLAGES_MESSAGES = ("notification",), ("message_creneau", "heure_annonce", "alerte_ouvrir", "alerte_fermer", "calme",
+                                                          "sourdine", "discret")
 
 SERVICES_GENERIQUES = ("notify", "send_message", "persistent_notification")
 
@@ -60,9 +67,75 @@ def schema_meteo(hass, valeurs):
     cle = vol.Required("meteo", default=defaut) if defaut else vol.Required("meteo")
     return vol.Schema({
         cle: sel.EntitySelector(sel.EntitySelectorConfig(domain="weather")),
+        vol.Required("limite", default=valeurs.get("limite") or coeur.LIMITE_DEFAUT): _nombre(LIMITE_MIN, LIMITE_MAX, 0.5, "°C"),
         _facultatif("thermometre", valeurs): sel.EntitySelector(sel.EntitySelectorConfig(domain="sensor", device_class="temperature")),
         _facultatif("nuages", valeurs): sel.EntitySelector(sel.EntitySelectorConfig(domain="sensor")),
-        _facultatif("notification", valeurs): _notifications(hass, valeurs.get("notification")), **clim})
+        **clim,
+        vol.Required(CLE_PANNEAU, default=valeurs.get(CLE_PANNEAU, True)): sel.BooleanSelector()})
+
+
+def _defaut(cle, valeurs):
+    return vol.Required(cle, default=valeurs[cle] if valeurs.get(cle) is not None else REGLAGES_DEFAUT[cle])
+
+
+def schema_messages(hass, valeurs):
+    """Une prévision à l'avance, deux notifications sur le moment, et ce que l'on désactive à certaines heures."""
+    def defaut(cle):
+        return _defaut(cle, valeurs)
+    return vol.Schema({
+        _facultatif("notification", valeurs): _notifications(hass, valeurs.get("notification")),
+        defaut("message_creneau"): sel.BooleanSelector(), defaut("heure_annonce"): sel.TimeSelector(),
+        defaut("alerte_ouvrir"): _liste(ALERTES, "alerte"), defaut("alerte_fermer"): _liste(ALERTES, "alerte"),
+        **{defaut(c): sel.BooleanSelector() for c in ("calme", "sourdine", "discret")}})
+
+
+def plages_actives(saisie):
+    """Heures à demander : seulement celles des plages activées."""
+    return [c for c in PLAGES if saisie.get(c.split("_")[0])]
+
+
+def schema_plages(cles, valeurs):
+    """Les heures ; avec le remplacement des urgentes, une case ajoute une seconde plage, demandée ensuite."""
+    champs = {_defaut(c, valeurs): sel.TimeSelector() for c in cles}
+    if "discret_debut" in cles:
+        champs[_defaut("jour", valeurs)] = sel.BooleanSelector()
+    return vol.Schema(champs)
+
+
+class EcransPlages:
+    """Écrans des heures, communs à l'installation et à « Configurer ». `_options` : options en cours, `_plages` : heures demandées."""
+
+    async def async_step_plages(self, user_input=None):
+        if user_input is None:
+            return self.async_show_form(step_id="plages", data_schema=schema_plages(self._plages, self._valeurs()))
+        self._options = enregistrer(self._options, user_input, (), list(user_input))
+        return await self.async_step_plage_jour() if user_input.get("jour") else await self._apres_messages()
+
+    async def async_step_plage_jour(self, user_input=None):
+        cles = ("jour_debut", "jour_fin")
+        if user_input is None:
+            return self.async_show_form(step_id="plage_jour", data_schema=schema_plages(cles, self._valeurs()))
+        self._options = enregistrer(self._options, user_input, (), cles)
+        return await self._apres_messages()
+
+    def _valeurs(self):
+        return dict(self._options, **(self._options.get(CLE_REGLAGES) or {}))
+
+
+def verifier_messages(saisie):
+    if saisie is None or aeration.ANNONCE_MIN <= int(saisie["heure_annonce"][:2]) + int(saisie["heure_annonce"][3:5]) / 60 \
+            <= aeration.ANNONCE_MAX:
+        return {}
+    return {"heure_annonce": "heure_annonce"}
+
+
+def enregistrer(options, saisie, champs, reglages):
+    """Options mises à jour avec un écran ; un champ facultatif vidé disparaît, le reste est gardé."""
+    nouvelles = {c: v for c, v in options.items() if c not in champs}
+    nouvelles.update({c: v for c, v in saisie.items() if c in champs})
+    nouvelles[CLE_REGLAGES] = dict(options.get(CLE_REGLAGES) or {}, **{
+        c: saisie[c][:5] if c == "heure_annonce" or c in PLAGES else saisie[c] for c in reglages})
+    return nouvelles
 
 
 async def verifier_meteo(hass, saisie):
@@ -84,18 +157,20 @@ def _champs_construction(valeurs):
     surface = vol.Required("surface", default=valeurs["surface"]) if valeurs.get("surface") else vol.Required("surface")
     return {
         surface: _nombre(4, 200, 0.5, "m²"),
-        vol.Required("inertie", default=valeurs.get("inertie", "moyenne")): _liste(maison.INERTIES, "inertie"),
-        vol.Required("limite", default=valeurs.get("limite", coeur.LIMITE_DEFAUT)): _nombre(LIMITE_MIN, LIMITE_MAX, 0.5, "°C")}
+        vol.Required("inertie", default=valeurs.get("inertie", "moyenne")): _liste(maison.INERTIES, "inertie")}
 
 
-class Assistant(ConfigFlow, domain=DOMAIN):
+class Assistant(EcransPlages, ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    MINOR_VERSION = 3
 
     def __init__(self):
         self._options = {}
         self._redoux = None
         self._a_reprendre = []
         self._pieces = []
+        self._plages = []
+        self._averti = False
 
     @staticmethod
     @callback
@@ -109,22 +184,47 @@ class Assistant(ConfigFlow, domain=DOMAIN):
 
     def _lire_redoux(self):
         entrees = self.hass.config_entries.async_entries(DOMAINE_REDOUX, include_ignore=False, include_disabled=False)
-        return maison.lire_redoux(entrees[0].options, entrees[0].subentries.values()) if entrees else {"pieces": []}
+        return dict(maison.lire_redoux(entrees[0].options, entrees[0].subentries.values()), present=True) if entrees else {
+            "pieces": [], "present": False}
+
+    async def async_step_avertissement(self, user_input=None):
+        """Redoux protège déjà la maison de la chaleur : pas deux intégrations pour les mêmes volets."""
+        return self.async_show_menu(step_id="avertissement", menu_options=["utiliser_redoux", "continuer"])
+
+    async def async_step_utiliser_redoux(self, user_input=None):
+        return self.async_abort(reason="utiliser_redoux")
+
+    async def async_step_continuer(self, user_input=None):
+        """Redoux est là, mais la personne ne s'en sert pas pour le chauffage."""
+        self._averti = True
+        return await self.async_step_user()
 
     async def async_step_user(self, user_input=None):
         if self._redoux is None:
             self._redoux = self._lire_redoux()
+        if self._redoux["present"] and not self._averti:
+            return await self.async_step_avertissement()
         erreurs = {}
         if user_input is not None:
             erreurs = await verifier_meteo(self.hass, user_input)
             if not erreurs:
-                self._options = dict(user_input)
-                if self._redoux["pieces"]:
-                    return await self.async_step_redoux()
-                return self._creer()
-        valeurs = user_input or dict({c: self._redoux.get(c) for c in ("meteo", "thermometre", "nuages", "notification")},
+                self._options = enregistrer({}, user_input, CHAMPS_MAISON, REGLAGES_MAISON)
+                return await self.async_step_notifications()
+        valeurs = user_input or dict({c: self._redoux.get(c) for c in ("meteo", "thermometre", "nuages")},
                                      climatiseurs=_climatiseurs(self.hass))
         return self.async_show_form(step_id="user", data_schema=schema_meteo(self.hass, valeurs), errors=erreurs)
+
+    async def async_step_notifications(self, user_input=None):
+        erreurs = verifier_messages(user_input)
+        if user_input is not None and not erreurs:
+            self._options = enregistrer(self._options, user_input, CHAMPS_MESSAGES, REGLAGES_MESSAGES)
+            self._plages = plages_actives(user_input)
+            return await self.async_step_plages() if self._plages else await self._apres_messages()
+        valeurs = user_input or {"notification": self._redoux.get("notification")}
+        return self.async_show_form(step_id="notifications", data_schema=schema_messages(self.hass, valeurs), errors=erreurs)
+
+    async def _apres_messages(self):
+        return await self.async_step_redoux() if self._redoux["pieces"] else self._creer()
 
     async def async_step_redoux(self, user_input=None):
         """Redoux connaît déjà les pièces et les fenêtres : lesquelles reprendre ?"""
@@ -138,20 +238,24 @@ class Assistant(ConfigFlow, domain=DOMAIN):
                 options=options, multiple=True, mode=sel.SelectSelectorMode.LIST))}))
 
     async def async_step_piece_redoux(self, user_input=None):
-        """Ce que Redoux ne sait pas, pièce par pièce : surface au sol, inertie, limite."""
+        """Ce que Redoux ne sait pas, pièce par pièce : surface au sol, inertie, et la pièce de Home Assistant à confirmer."""
         if user_input is not None:
             p = self._a_reprendre[len(self._pieces)]
-            self._pieces.append(dict(user_input, nom=p["nom"], thermometre=p["thermometre"], fenetres=p["fenetres"]))
+            self._pieces.append(dict(user_input, nom=p["nom"], thermometre=p["thermometre"], fenetres=p["fenetres"],
+                                     zone_ha=user_input.get("zone_ha")))
         rang = len(self._pieces)
         if rang == len(self._a_reprendre):
             return self._creer()
-        # L'inertie et la limite de la pièce précédente sont proposées : elles sont souvent les mêmes dans toute la maison.
-        precedente = {c: v for c, v in (self._pieces[-1] if self._pieces else {}).items() if c in ("inertie", "limite")}
+        # L'inertie de la pièce précédente est proposée : elle est souvent la même dans toute la maison.
+        precedente = {c: v for c, v in (self._pieces[-1] if self._pieces else {}).items() if c == "inertie"}
+        p = self._a_reprendre[rang]
+        zone = {"zone_ha": pieces_ha.proposer(self.hass, p["nom"], p["thermometre"], p["cle"])}
         return self.async_show_form(
-            step_id="piece_redoux", data_schema=vol.Schema(_champs_construction(precedente)),
-            description_placeholders={"piece": self._a_reprendre[rang]["nom"], "rang": str(rang + 1),
+            step_id="piece_redoux", data_schema=vol.Schema(
+                {**_champs_construction(precedente), _facultatif("zone_ha", zone): sel.AreaSelector()}),
+            description_placeholders={"piece": p["nom"], "rang": str(rang + 1),
                                       "total": str(len(self._a_reprendre)),
-                                      "fenetres": str(len(self._a_reprendre[rang]["fenetres"]))},
+                                      "fenetres": str(len(p["fenetres"]))},
             last_step=rang + 1 == len(self._a_reprendre))
 
     def _creer(self):
@@ -160,19 +264,38 @@ class Assistant(ConfigFlow, domain=DOMAIN):
             {"subentry_type": TYPE_PIECE, "title": p["nom"], "unique_id": None, "data": p} for p in self._pieces])
 
 
-class Options(OptionsFlow):
-    """Météo, thermomètre extérieur, nébulosité, notification et climatiseurs. Les réglages des entités sont conservés."""
+class Options(EcransPlages, OptionsFlow):
+    """Les mêmes écrans qu'à l'installation, chacun à part."""
+
+    def __init__(self):
+        self._options, self._plages = None, []
 
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(step_id="init", menu_options=["maison", "notifications"])
+
+    def _actuelles(self):
+        options = self.config_entry.options
+        return dict(options, **(options.get(CLE_REGLAGES) or {}))
+
+    async def _apres_messages(self):
+        return self.async_create_entry(data=self._options)
+
+    async def async_step_maison(self, user_input=None):
         erreurs = {}
         if user_input is not None:
             erreurs = await verifier_meteo(self.hass, user_input)
             if not erreurs:
-                gardees = {c: v for c, v in self.config_entry.options.items()
-                           if c not in ("meteo", "thermometre", "nuages", "notification", "climatiseurs")}
-                return self.async_create_entry(data=dict(gardees, **user_input))
-        return self.async_show_form(step_id="init", errors=erreurs,
-                                    data_schema=schema_meteo(self.hass, user_input or self.config_entry.options))
+                return self.async_create_entry(data=enregistrer(self.config_entry.options, user_input, CHAMPS_MAISON, REGLAGES_MAISON))
+        return self.async_show_form(step_id="maison", errors=erreurs, data_schema=schema_meteo(self.hass, user_input or self._actuelles()))
+
+    async def async_step_notifications(self, user_input=None):
+        erreurs = verifier_messages(user_input)
+        if user_input is not None and not erreurs:
+            self._options = enregistrer(self.config_entry.options, user_input, CHAMPS_MESSAGES, REGLAGES_MESSAGES)
+            self._plages = plages_actives(user_input)
+            return await self.async_step_plages() if self._plages else await self._apres_messages()
+        return self.async_show_form(step_id="notifications", errors=erreurs, data_schema=schema_messages(
+            self.hass, user_input or self._actuelles()))
 
 
 class FluxPiece(ConfigSubentryFlow):
@@ -221,11 +344,19 @@ class FluxPiece(ConfigSubentryFlow):
                 erreurs["nom"] = "nom_pris"
             else:
                 fenetres = (self._piece or {}).get("fenetres") or []
-                self._piece = dict(user_input, nom=nom, fenetres=fenetres)
+                zone = user_input.get("zone_ha")
+                if self._nouvelle:
+                    zone = zone or pieces_ha.proposer(self.hass, nom, user_input.get("thermometre"))
+                else:
+                    pieces_ha.ranger(self.hass, self._get_entry(), self._get_reconfigure_subentry().subentry_id, zone)
+                self._piece = dict(user_input, nom=nom, fenetres=fenetres, zone_ha=zone)
                 return await self.async_step_fenetre() if self._nouvelle else self._enregistrer()
         valeurs = user_input or self._piece or {}
+        if user_input is None and not self._nouvelle:
+            valeurs = dict(valeurs, zone_ha=pieces_ha.actuelle(self.hass, self._get_entry(),
+                                                               self._get_reconfigure_subentry().subentry_id))
         nom = vol.Required("nom", default=valeurs["nom"]) if valeurs.get("nom") else vol.Required("nom")
-        champs = {nom: sel.TextSelector(),
+        champs = {nom: sel.TextSelector(), _facultatif("zone_ha", valeurs): sel.AreaSelector(),
                   _facultatif("thermometre", valeurs): sel.EntitySelector(
                       sel.EntitySelectorConfig(domain="sensor", device_class="temperature"))}
         champs.update(_champs_construction(valeurs))

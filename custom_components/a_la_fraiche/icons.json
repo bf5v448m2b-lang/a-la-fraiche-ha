@@ -26,6 +26,20 @@
           "lumiere": "mdi:white-balance-sunny",
           "fraicheur": "mdi:snowflake"
         }
+      },
+      "alerte_ouvrir": {
+        "default": "mdi:window-open-variant",
+        "state": {
+          "non": "mdi:bell-off-outline",
+          "urgente": "mdi:bell-alert-outline"
+        }
+      },
+      "alerte_fermer": {
+        "default": "mdi:window-closed-variant",
+        "state": {
+          "non": "mdi:bell-off-outline",
+          "urgente": "mdi:bell-alert-outline"
+        }
       }
     },
     "sensor": {
@@ -49,6 +63,9 @@
       "aeration": {
         "default": "mdi:message-text-outline"
       },
+      "anticiper": {
+        "default": "mdi:calendar-week"
+      },
       "isolation": {
         "default": "mdi:weather-night"
       },
@@ -61,11 +78,26 @@
       "message_creneau": {
         "default": "mdi:bell-outline"
       },
-      "message_ouvrir": {
-        "default": "mdi:bell-outline"
+      "calme": {
+        "default": "mdi:bell-sleep-outline",
+        "state": {
+          "off": "mdi:bell-outline"
+        }
       },
-      "message_fermer": {
-        "default": "mdi:bell-outline"
+      "discret": {
+        "default": "mdi:bell-minus-outline",
+        "state": {
+          "off": "mdi:bell-alert-outline"
+        }
+      },
+      "sourdine": {
+        "default": "mdi:bell-off-outline",
+        "state": {
+          "off": "mdi:bell-alert-outline"
+        }
+      },
+      "jour": {
+        "default": "mdi:clock-plus-outline"
       }
     },
     "time": {
@@ -74,6 +106,30 @@
       },
       "heure_annonce": {
         "default": "mdi:bell-ring-outline"
+      },
+      "calme_debut": {
+        "default": "mdi:clock-start"
+      },
+      "calme_fin": {
+        "default": "mdi:clock-end"
+      },
+      "discret_debut": {
+        "default": "mdi:clock-start"
+      },
+      "discret_fin": {
+        "default": "mdi:clock-end"
+      },
+      "sourdine_debut": {
+        "default": "mdi:clock-start"
+      },
+      "sourdine_fin": {
+        "default": "mdi:clock-end"
+      },
+      "jour_debut": {
+        "default": "mdi:clock-start"
+      },
+      "jour_fin": {
+        "default": "mdi:clock-end"
       }
     }
   }

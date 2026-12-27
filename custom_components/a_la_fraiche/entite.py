@@ -25,7 +25,7 @@ class EntiteMaison(Entity):
 class EntiteAeration(EntiteMaison):
     """Entité du créneau d'aération de la maison, avec ses détails en attributs."""
 
-    _unrecorded_attributes = frozenset({"par_piece", "explication", "intemperie"})
+    _unrecorded_attributes = frozenset({"par_piece", "explication", "intemperie", "anticipation", "dehors", "dehors_meteo"})
 
     @property
     def creneau(self):
@@ -50,7 +50,9 @@ class EntiteAeration(EntiteMaison):
                 detail[noms[piece]] = "de %s à %s, jusqu'à %s de moins fenêtres ouvertes" % (
                     aeration.dire_heure(h + p["debut"] * 3600, tz), aeration.dire_heure(h + p["fin"] * 3600, tz),
                     aeration.dire_gain(p["gain"]))
-        return {"gain": round(plan["gain"], 1) if utile else None, "piece": noms.get(plan["piece"]) if utile else None,
+        dehors, par_meteo = aeration.dehors_affiche(c.vue)
+        return {"dehors": None if dehors is None else round(dehors, 1), "dehors_meteo": par_meteo,
+                "anticipation": aeration.anticipation(creneau, c.vue["h"], tz), "gain": round(plan["gain"], 1) if utile else None, "piece": noms.get(plan["piece"]) if utile else None,
                 "minimum_dehors": round(plan["plus_frais"], 1) if utile else None, "par_piece": detail,
                 "intemperie": aeration.intemperie(c.vue["points"], creneau["debut"], creneau["fin"], tz) if creneau else "",
                 "explication": aeration.explication(c.memoire["aerer"], c.vue, tz, noms)}

@@ -1,5 +1,6 @@
 """Lectures dans Home Assistant : prévisions horaires, températures et nébulosité (toujours rendues en °C et en %)."""
 import asyncio
+import datetime as dt
 
 from homeassistant.components.weather import DOMAIN as METEO, WeatherEntityFeature
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfSpeed, UnitOfTemperature
@@ -9,6 +10,9 @@ from homeassistant.util.unit_conversion import SpeedConverter, TemperatureConver
 from . import coeur
 
 DELAI_LECTURE_S = 30
+LOIN_H = (36, 7 * 24)                    # prévisions gardées pour voir venir la chaleur au-delà de l'horizon
+FRAICHE_H, CHAUDE_H = 6, 16              # heures supposées du minimum et du maximum d'une journée
+AMPLITUDE_C = 10.0                       # entre les deux, quand la météo ne donne que le maximum
 UNITES = (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.KELVIN)
 
 
@@ -81,6 +85,36 @@ async def lire_previsions(hass, entite):
                        en_km_h(p.get("wind_speed"), unite_vent), en_km_h(p.get("wind_gust_speed"), unite_vent)])
     points.sort(key=lambda p: p[0])
     return points
+
+
+def points_du_jour(p, unite, tz):
+    """[[instant, °C, nuages]] du matin et de l'après-midi d'une prévision journalière, ou []."""
+    moment, haut, bas = dt_util.parse_datetime(str(p.get("datetime"))), en_celsius(p.get("temperature"), unite), en_celsius(p.get("templow"), unite)
+    if moment is None or haut is None:
+        return []
+    # Minuit universel désigne un jour ; tout autre instant se lit à l'heure de la maison.
+    minuit = moment.tzinfo is None or (moment.utcoffset() == dt.timedelta(0) and moment.hour == moment.minute == 0)
+    jour = moment.date() if minuit else moment.astimezone(tz).date()
+    return [[dt.datetime(jour.year, jour.month, jour.day, heure, tzinfo=tz).timestamp(), t, coeur.nuages_point(p)]
+            for heure, t in ((FRAICHE_H, haut - AMPLITUDE_C if bas is None else bas), (CHAUDE_H, haut))]
+
+
+async def lire_loin(hass, entite, points, maintenant):
+    """[[instant, °C, nuages]] des jours suivants, jusqu'à une semaine : prévisions horaires tant qu'il y en a, puis journalières.
+    Sans prévisions journalières, les horaires seules ; ne lève jamais d'exception."""
+    suite, etat = [p[:3] for p in points], hass.states.get(entite)
+    fin, tz = suite[-1][0] if suite else maintenant, dt_util.get_default_time_zone()
+    if etat is not None and int(etat.attributes.get("supported_features") or 0) & WeatherEntityFeature.FORECAST_DAILY:
+        try:
+            async with asyncio.timeout(DELAI_LECTURE_S):
+                reponse = await hass.services.async_call(METEO, "get_forecasts", {"entity_id": entite, "type": "daily"},
+                                                         blocking=True, return_response=True)
+            for p in ((reponse or {}).get(entite) or {}).get("forecast") or []:
+                suite += [x for x in points_du_jour(p, etat.attributes.get("temperature_unit"), tz) if x[0] > fin + 3600]
+        except Exception:  # noqa: BLE001  (les prévisions horaires suffisent à tout le reste)
+            pass
+    suite.sort(key=lambda p: p[0])
+    return [p for p in suite if LOIN_H[0] * 3600 < p[0] - maintenant <= (LOIN_H[1] + 12) * 3600]
 
 
 def suffisantes(points, maintenant):

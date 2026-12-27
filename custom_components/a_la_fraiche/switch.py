@@ -5,7 +5,8 @@ from homeassistant.const import EntityCategory
 from .entite import EntiteMaison
 
 PARALLEL_UPDATES = 0
-INTERRUPTEURS = ("pilotage_reel", "protection", "isolation", "aeration", "message_creneau", "message_ouvrir", "message_fermer")
+INTERRUPTEURS = ("pilotage_reel", "protection", "isolation", "aeration", "anticiper", "message_creneau", "calme",
+                 "sourdine", "discret", "jour")
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

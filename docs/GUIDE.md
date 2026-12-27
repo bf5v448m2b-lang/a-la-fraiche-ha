@@ -1,39 +1,59 @@
-# Guide de mise en route
+# Mode d'emploi
 
-Comptez deux minutes par fenêtre. Préparez un mètre et la boussole de votre téléphone.
+À la fraîche ferme vos volets avant que le soleil ne chauffe trop la maison. Elle vous dit aussi quand ouvrir les fenêtres pour la rafraîchir.
 
-## 1. Vérifier vos volets
+![Les cinq étapes : installer, répondre à l'assistant, décrire les pièces, observer, allumer le pilotage réel](images/parcours.svg)
 
-Dans Home Assistant, ouvrez et fermez chaque volet une fois. S'il répond et si son état change, il convient. Un volet qui n'indique pas son état ne peut pas être suivi correctement.
+## 1. Avant de commencer
 
-N'ajoutez ni store banne, ni brise-soleil, ni rien qui craigne le vent.
+- **Essayez vos volets.** Ouvrez et fermez chacun depuis Home Assistant. Son état doit changer à l'écran.
+- **Prenez un mètre et la boussole de votre téléphone.** Ils servent à décrire les fenêtres.
+- **Écartez ce qui craint le vent** : stores bannes et brise-soleil.
 
-## 2. Choisir la météo
+Redoux chauffe déjà votre maison ? N'installez pas À la fraîche : Redoux contient la même protection. L'assistant vous le rappelle et vous dit où la trouver.
 
-L'assistant demande une météo qui donne des prévisions **heure par heure**. Il la vérifie avant de continuer.
+## 2. Répondre à l'assistant : la maison
 
-Ces éléments sont facultatifs :
+| Question | Quoi répondre |
+|---|---|
+| Météo | Une météo qui donne des prévisions **heure par heure**. L'assistant la vérifie |
+| Température à ne pas dépasser | La même pour toute la maison : 25 °C au départ |
+| Thermomètre extérieur | Facultatif. À l'ombre, sinon il indique trop chaud. S'il ne répond plus, la météo le remplace |
+| Capteur de nuages | Facultatif. Sans lui, la météo suffit |
+| Climatiseurs | Proposés s'il y en a. Après leur marche, aucun conseil d'ouvrir pendant 12 heures |
+| Page dans le bandeau latéral | Laissez coché : toute la maison y est résumée |
 
-- **un thermomètre extérieur**, placé à l'ombre. Au soleil, il ferait croire à une chaleur qui n'existe pas ;
-- **une mesure des nuages**. Sans elle, l'intégration utilise la prévision, ou le temps annoncé (« ensoleillé », « nuageux ») quand la météo ne donne pas de pourcentage ;
-- **une notification** pour recevoir les conseils d'aération ;
-- **les climatiseurs**, proposés si Home Assistant en connaît. Quand l'un d'eux rafraîchit, et pendant 12 heures ensuite, aucun message ne conseille d'ouvrir.
+## 3. Répondre à l'assistant : les notifications
 
-## 3. Reprendre les pièces de Redoux
+![Une nuit d'été : la prévision à 21 h, le message pour ouvrir à 22 h 15, celui pour refermer à 7 h](images/soiree.svg)
 
-Si Redoux est installé, l'assistant propose de reprendre ses pièces, ses fenêtres, ses thermomètres et sa météo. Il demande alors, pour chaque pièce, la surface au sol, l'inertie et la température à ne pas dépasser. Vérifiez aussi les surfaces vitrées et les orientations reprises.
+Les messages partent seulement quand aérer est utile.
 
-## 4. Ajouter une pièce
+- **Prévision du soir** : elle donne les deux heures à l'avance. Vous choisissez quand la recevoir, entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant.
+- **Notification pour ouvrir** : elle part quand il fait vraiment plus frais dehors.
+- **Notification pour refermer** : elle part 30 minutes avant l'heure. Elle disparaît après 2 heures.
 
-L'assistant se termine après la météo. Sur la page de l'intégration, choisissez **Ajouter une pièce**, une fois par pièce.
+Les deux dernières sont au choix : désactivée, standard ou urgente. Une notification **urgente** s'affiche même en mode Concentration.
+
+![Selon l'heure : les standards sont désactivées la nuit, les urgentes arrivent alors en standard](images/heures-notifications.svg)
+
+Trois interrupteurs changent ce que vous recevez à certaines heures :
+
+- **Désactiver les notifications standards** : allumé au départ, de 23 h à 7 h.
+- **Désactiver les notifications urgentes** : éteint au départ.
+- **Remplacer les notifications urgentes par des standards** : allumé au départ, de 23 h à 7 h. Vous pouvez ajouter une seconde plage, par exemple pendant le travail.
+
+## 4. Décrire les pièces
+
+Allez dans **Paramètres, Appareils et services, À la fraîche**. Choisissez **Ajouter une pièce**, une fois par pièce.
 
 | Question | Quoi répondre |
 |---|---|
 | Nom de la pièce | Celui que vous employez : « Séjour », « Chambre » |
 | Thermomètre | À l'ombre, loin d'une vitre, d'un radiateur et d'un appareil qui chauffe |
+| Pièce de Home Assistant | Laissez vide : celle du même nom est prise, sinon celle du thermomètre |
 | Surface au sol | En m² |
 | Inertie | Voir ci-dessous |
-| Température à ne pas dépasser | 25 °C au départ. Vous pourrez la changer à tout moment avec le réglage **Limite** |
 
 ### Choisir l'inertie
 
@@ -45,7 +65,7 @@ L'inertie dit si la pièce garde longtemps la chaleur ou la fraîcheur. Regardez
 | Moyenne | Murs isolés par l'intérieur, sol carrelé |
 | Lourde | Murs en pierre, en brique ou en béton apparents à l'intérieur, dalle épaisse |
 
-Vous hésitez ? Prenez « moyenne ». L'intégration corrige cette valeur avec ses mesures.
+Vous hésitez ? Prenez « moyenne ».
 
 ## 5. Décrire chaque fenêtre
 
@@ -82,42 +102,46 @@ Décochez cette case pour un volet que l'intégration ne doit jamais bouger. Ell
 
 Un même volet peut couvrir plusieurs fenêtres d'une pièce. Déclarez-les toutes avec ce volet : il n'y aura qu'une décision.
 
-## 6. Laisser simuler
+## 6. Observer quelques jours
 
-Au départ, **Pilotage réel** est éteint. Le journal indique ce que l'intégration aurait fait. Chaque pièce affiche son maximum prévu, avec et sans protection, et la raison de la décision.
+Au départ, **Pilotage réel** est éteint : aucun volet ne bouge. Ouvrez **À la fraîche** dans le bandeau.
 
-Vérifiez pendant quelques jours de soleil :
+![La page Réglages : l'état et la dernière décision, les réglages principaux, puis chaque pièce](images/page-reglages.svg)
 
-- l'heure de fermeture arrive un peu avant le soleil sur la vitre. Sinon, corrigez l'orientation ;
-- le volet se rouvre quand le soleil est passé. Sinon, vérifiez l'orientation et l'obstacle ;
-- le maximum prévu ressemble à ce que vous constatez volets ouverts. Au début, il peut être trop haut, surtout dans une pièce très vitrée. Il se corrige avec les mesures des jours doux et chauds.
+Un jour de soleil, vérifiez deux choses :
 
-## 7. Passer en réel
+- **Le volet se fermerait un peu avant le soleil sur la vitre.** Sinon, corrigez l'orientation.
+- **Le maximum prévu ressemble à la réalité**, volets ouverts. Il s'améliore avec les mesures.
 
-Désactivez d'abord les automatisations qui ferment ces mêmes volets à cause du soleil. Allumez ensuite **Pilotage réel**, de préférence un jour où vous êtes à la maison.
+## 7. Allumer le pilotage réel
 
-## Les réglages du quotidien
+1. Désactivez les automatisations qui ferment déjà ces volets à cause du soleil.
+2. Allumez **Pilotage réel**, un jour où vous êtes à la maison.
+
+Vous pouvez toujours bouger un volet vous-même. Il est alors laissé tranquille 2 heures ou plus.
+
+## Au quotidien
+
+![La page Aération : la prochaine plage pour ouvrir, puis le détail de chaque pièce](images/page-aeration.svg)
+
+Aérez quand vous le pouvez. Si vous n'ouvrez pas, la protection par les volets reste la même.
+
+### Trop sombre ou trop chaud
+
+- **Un volet se ferme trop souvent ?** Montez la température d'un degré, ou choisissez **Lumière**.
+- **La maison reste trop chaude ?** Baissez la température, ou choisissez **Fraîcheur**.
+
+### Tous les réglages
 
 | Réglage | Effet |
 |---|---|
-| **Pilotage réel** | Éteint : l'intégration note ses décisions. Allumé : elle commande les volets |
 | **Protection solaire** | Ferme et rouvre les volets selon le budget de soleil |
 | **Priorité** | **Lumière** : ferme moins, et tolère 1 °C au-dessus de votre limite. **Équilibre** : le choix de départ. **Fraîcheur** : vise 1 °C sous votre limite |
-| **Limite** (par pièce) | La température à ne pas dépasser |
-| **Conseils d'aération** | Messages pour ouvrir ou refermer les fenêtres. Chacun a aussi son interrupteur |
-| **Message d'aération du soir** | L'heure du message qui donne le créneau de la nuit : 21 h au départ, 22 h au plus tard |
+| **Conseils d'aération** | Coupe ou rétablit toutes les notifications d'aération |
+| **Anticiper les fortes chaleurs** | Regarde les prévisions sur 7 jours au lieu de 48 heures, pour aérer dès les nuits qui précèdent la chaleur |
+| **Heure de la prévision** | 21 h au départ |
 | **Isolation de nuit** | Par temps froid, ferme le soir et rouvre le matin. Éteinte au départ |
 | **Ouverture au plus tôt** | L'heure avant laquelle aucun volet n'est rouvert le matin |
-
-### Aérer la nuit
-
-Choisissez votre téléphone dans **Configurer**, puis laissez **Conseils d'aération** allumé. Les soirs utiles, un message vous donne les deux heures : « Cette nuit : ouvrez à 1 h 15, refermez à 8 h 30. » **Aérer à partir de** et **Aérer jusqu'à** affichent les mêmes heures. Rien ne part entre 22 h et 7 h.
-
-Aérez quand vous le pouvez, même peu de temps ou dans une seule pièce. Les volets ne comptent jamais dessus : si vous n'ouvrez pas, la protection reste la même.
-
-### Ajuster
-
-Un volet se ferme trop souvent ? Montez la limite de la pièce d'un degré ou choisissez **Lumière**. La pièce reste trop chaude ? Baissez la limite ou choisissez **Fraîcheur**.
 
 ## En cas de problème
 

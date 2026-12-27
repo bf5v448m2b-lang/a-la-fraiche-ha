@@ -3,6 +3,7 @@ import importlib
 import json
 import math
 import os
+import re
 import sys
 import types
 from datetime import datetime, timedelta
@@ -54,6 +55,7 @@ class Banc:
         self.temps, self.points, self.au_soleil, self.forte = "sunny", [], False, True
         self.publies = []
         self.clim = lambda t: None
+        self.calme = ("22:00", "07:00")
         self.reagir = True               # la personne suit les conseils
 
     def maison(self, t):
@@ -68,7 +70,7 @@ class Banc:
         dedans = self.releve_dedans(t)
         pieces = {"p": {"temperature": dedans[0] if dedans else None, "serie": serie, "modele": MODELE, "limite": self.limite,
                         "k": coeur.K_AERATION_DEPART, "ouverte": ouverte, "froid": False}}
-        coucher = A.a_l_heure(t, TZ, A.SILENCE_DEBUT) - t
+        coucher = A.a_l_heure(t, TZ, A.fin_de_soiree(self.heure)) - t
         matin = A.a_l_heure(t, TZ, 7) if A.a_l_heure(t, TZ, 7) > t else A.a_l_heure(t, TZ, 7, 1)
         return A.calculer(pieces, serie_dehors, coucher / H if coucher > 0 else None, (matin - t) / H)
 
@@ -78,7 +80,7 @@ class Banc:
             self.vue = {"h": t, "maison": self.maison(t), "dehors": self.releve_dehors(t), "meteo": self.meteo(t),
                         "au_soleil": self.au_soleil, "temps": self.temps, "dedans": {"p": self.releve_dedans(t)},
                         "points": self.points, "heure_annonce": self.heure, "forte_chaleur": self.forte, "chaud": True,
-                        "prevenir_ouvrir": True, "clim": self.clim(t)}
+                        "prevenir_ouvrir": True, "muets": {f: self.calme for f in ("creneau", "ouvrir", "fermer")}, "clim": self.clim(t)}
             for famille, texte in A.passer(self.mem, self.vue, {"p": "Chambre"}, TZ):
                 recus.append((A.local(t, TZ).strftime("%H:%M"), famille, texte))
             json.dumps(self.mem)                                     # la mémoire s'enregistre telle quelle
@@ -117,16 +119,28 @@ def test_canicule_les_deux_heures_le_soir_meme_en_pleine_nuit():
 def test_soiree_normale_annonce_ouverture_fermeture():
     b = Banc(DOUCE, heure=22.0)
     recus = b.aller(instant("12:00"), instant("23:55"))
-    assert familles(recus) == ["creneau", "ouvrir", "creneau"]
-    assert "ouvrez à" in recus[0][2] and "refermez à" in recus[0][2] and recus[0][0] < "20:30"      # une heure avant
+    assert familles(recus) == ["creneau", "ouvrir"]                                # la prévision du soir a été avancée, pas doublée
+    assert "ouvrez à" in recus[0][2] and "refermez à" in recus[0][2]
     assert recus[1][2].startswith("C'est le moment d'ouvrir : 24 °C dehors, 26 °C dans la pièce « Chambre ». Refermez vers")
-    assert recus[2][0] == "21:50" and recus[2][2].startswith("Cette nuit : aérez jusqu'à") and "ouvrez" not in recus[2][2]
+
+
+@pytest.mark.parametrize("decalage", range(5))
+@pytest.mark.parametrize("calme", [("00:00", "00:00"), ("18:00", "08:00")])
+def test_prevision_30_min_avant(decalage, calme):
+    """Heure réglée trop tardive : la prévision part 30 à 35 minutes avant l'heure qu'elle annonce, même pendant une plage désactivée."""
+    b = Banc(DOUCE, heure=23.0)
+    b.calme = calme
+    envoi, texte = [(m[0], m[2]) for m in b.aller(instant("12:00") + decalage * MIN, instant("23:55")) if m[1] == "creneau"][0]
+    heures, minutes = [int(x or 0) for x in re.search(r"ouvrez à (\d+) h ?(\d*)", texte).groups()]
+    avance = heures * 60 + minutes - int(envoi[:2]) * 60 - int(envoi[3:])
+    assert 30 <= avance <= 35, (envoi, texte)
+    assert len([m for m in b.messages if m[1] == "creneau"]) == 1
 
 
 def test_heure_reglee_a_22_h():
     b = Banc(CANICULE, heure=22.0)
     recus = b.aller(instant("20:02"), instant("23:00"))
-    assert len(recus) == 1 and "21:50" <= recus[0][0] < "22:00"
+    assert len(recus) == 1 and "22:00" <= recus[0][0] < "22:05"
 
 
 def test_nuit_tropicale_gardez_ferme_une_fois_par_soir():
@@ -279,8 +293,9 @@ def test_heure_atteinte_mais_encore_trop_chaud():
     b.dehors = journee(26.0)                                 # la prévision se trompe, le thermomètre dit vrai
     recus = b.aller(instant("20:05"), instant("21:55"))
     assert "ouvrir" not in familles(recus)
-    retard = [m[2] for m in recus if m[2].startswith("Pas encore")]
-    assert len(retard) == 1 and "il fait toujours" in retard[0]
+    # La personne l'apprend une fois : nouvelle heure, ou « pas encore ».
+    retard = [m[2] for m in recus if m[2].startswith(("Pas encore", "Changement pour cette nuit"))]
+    assert len(retard) == len(recus) == 1, recus
 
 
 def test_fraicheur_en_avance_meme_sans_annonce():
@@ -552,3 +567,49 @@ def test_ouvrir_au_coucher_dit_quand_dehors_est_encore_plus_chaud():
     assert "ouvrir à 22 h convient aussi" in chaud and "encore plus chaud dehors que dedans" in chaud
     tiede = Banc(journee(24.0, 7.0), dedans=26.5).aller(instant("20:00"), instant("21:55"))[0][2]
     assert "ouvrir à 22 h convient aussi" in tiede and "plus chaud dehors que dedans" not in tiede
+
+
+def test_duree_d_affichage():
+    """Une notification disparaît quand ce qu'elle annonce est passé ; « refermez » reste deux heures."""
+    soir, matin = instant("21:00"), instant("7:00", 16)
+    mem = A.memoire_vide()
+    A.noter_affichee(mem, "creneau", soir, TZ)           # « gardez fermé » : jusqu'à 7 h
+    assert not A.perimee(mem, matin - 60) and A.perimee(mem, matin) and not A.perimee(mem, matin)
+    mem["creneau"] = dict(A._nouveau_creneau(), debut=soir + 3600, fin=soir + 7200)
+    A.noter_affichee(mem, "ouvrir", soir, TZ)
+    mem["creneau"]["fin"] = soir + 9000                                      # la fin recule : le message reste
+    assert not A.perimee(mem, soir + 7200)
+    mem["creneau"] = None                                                    # plus de créneau : il n'a plus de sens
+    assert A.perimee(mem, soir + 7300)
+    A.noter_affichee(mem, "fermer", soir, TZ)
+    assert not A.perimee(mem, soir + 7199) and A.perimee(mem, soir + 7200)
+
+
+def test_plage_urgente():
+    assert A.dans_la_plage("08:00", "08:00", "23:00") and not A.dans_la_plage("23:00", "08:00", "23:00")
+    assert not A.dans_la_plage("07:59", "08:00", "23:00") and A.dans_la_plage("01:00", "22:00", "06:00")
+    assert not A.dans_la_plage("12:00", "22:00", "06:00") and not A.dans_la_plage("03:00", "08:00", "08:00")
+
+
+@pytest.mark.parametrize(("heure", "depart"), [(17.0, "17:00"), (18.0, "18:00"), (22.0, "22:00"), (23.0, "23:00")])
+def test_prevision_a_l_heure_choisie(heure, depart):
+    """Même pendant la plage sans alerte : l'heure de la prévision est un choix."""
+    recus = Banc(CANICULE, heure=heure).aller(instant("12:00"), instant("23:55"))
+    assert [m[:2] for m in recus if m[1] == "creneau"][0] == (depart, "creneau")
+    assert "ouvrez à" in [m for m in recus if m[1] == "creneau"][0][2]
+
+
+def test_coucher_suit_l_heure_de_la_prevision():
+    texte = Banc(CANICULE, heure=22.0).aller(instant("20:00"), instant("22:30"))[0][2]
+    assert "à 23 h" in texte and "à 22 h" not in texte
+    assert [A.fin_de_soiree(h) for h in (17, 21, 21.5, 23)] == [22, 22, 22.5, 23.5]
+
+
+def test_alertes_de_nuit_sans_plage_calme():
+    """Deux heures identiques : les alertes partent au bon moment, même la nuit."""
+    b = Banc(CANICULE, dedans=27.0)
+    b.calme = ("00:00", "00:00")
+    recus = b.aller(instant("20:00"), instant("12:00", 16))
+    assert familles(recus) == ["creneau", "ouvrir", "fermer"] and recus[1][0] < "05:00"
+    calme = Banc(CANICULE, dedans=27.0).aller(instant("20:00"), instant("12:00", 16))
+    assert "ouvrir" not in familles(calme)

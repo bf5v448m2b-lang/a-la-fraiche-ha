@@ -40,15 +40,31 @@ async def ouvrir(hass):
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
 
 
-async def suite(hass, r, saisie):
-    return await hass.config_entries.flow.async_configure(r["flow_id"], saisie)
+async def suite(hass, r, saisie, messages=None, plages=None):
+    """Valide un écran ; après celui de la maison, les écrans des notifications sont validés aussi, tels que proposés."""
+    if r["type"] is FlowResultType.MENU:                                     # Redoux est là : on continue quand même
+        r = await hass.config_entries.flow.async_configure(r["flow_id"], {"next_step_id": "continuer"})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], saisie)
+    for nom, reponse in (("notifications", messages), ("plages", plages)):
+        if r["type"] is FlowResultType.FORM and r["step_id"] == nom and not r["errors"]:
+            r = await hass.config_entries.flow.async_configure(r["flow_id"], reponse or proposees(r))
+    return r
+
+
+def proposees(r):
+    """Ce que renvoie l'écran validé sans rien toucher."""
+    return r["data_schema"]({c: v for c, v in suggestions(r).items() if v})
 
 
 async def suite_piece(hass, r, saisie):
     return await hass.config_entries.subentries.async_configure(r["flow_id"], saisie)
 
 
-SALON = {"nom": "Salon", "thermometre": THERMOMETRE, "surface": 20, "inertie": "lourde", "limite": 25.5}
+MESSAGES = {"message_creneau": True, "heure_annonce": "18:30:00", "alerte_ouvrir": "urgente", "alerte_fermer": "non",
+            "calme": True, "sourdine": False, "discret": False}
+PLAGE = {"calme_debut": "22:30:00", "calme_fin": "07:00:00"}
+REGLAGES_MESSAGES = dict(MESSAGES, heure_annonce="18:30", calme_debut="22:30", calme_fin="07:00")
+SALON = {"nom": "Salon", "thermometre": THERMOMETRE, "surface": 20, "inertie": "lourde"}
 BAIE = {"surface_vitree": 4, "orientation": "so", "emplacement": "facade", "volet": SUD, "piloter": True, "obstacle": {},
         "autre": False}
 
@@ -57,11 +73,13 @@ BAIE = {"surface_vitree": 4, "orientation": "so", "emplacement": "facade", "vole
 async def test_assistant_sans_redoux(hass, monde):
     r = await ouvrir(hass)
     assert r["type"] is FlowResultType.FORM and r["step_id"] == "user" and not r["errors"]
-    r = await suite(hass, r, {"meteo": METEO, "notification": "notify.mobile_app_exemple"})
+    r = await suite(hass, r, {"meteo": METEO, "limite": 26},
+                    dict(MESSAGES, notification="notify.mobile_app_exemple"), PLAGE)
     assert r["type"] is FlowResultType.CREATE_ENTRY and r["title"] == TITRE
     await hass.async_block_till_done(wait_background_tasks=True)
     entree = r["result"]
-    assert dict(entree.options) == {"meteo": METEO, "notification": "notify.mobile_app_exemple"} and not entree.subentries
+    assert dict(entree.options) == {"meteo": METEO, "notification": "notify.mobile_app_exemple", "panneau": True,
+                                    "reglages": dict(REGLAGES_MESSAGES, limite=26.0)} and not entree.subentries
     assert (await ouvrir(hass))["reason"] == "single_instance_allowed"
 
 
@@ -89,22 +107,24 @@ async def test_reprise_de_redoux(hass, monde):
     hass.states.async_set("sensor.exemple_nuages", "20")
     avant = (dict(entree_redoux.options), {i: dict(s.data) for i, s in entree_redoux.subentries.items()})
     r = await ouvrir(hass)
+    assert r["type"] is FlowResultType.MENU and r["step_id"] == "avertissement"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"next_step_id": "continuer"})
     s = suggestions(r)
-    assert (s["thermometre"], s["nuages"], s["notification"]) == ("sensor.exemple_dehors", "sensor.exemple_nuages",
-                                                                  "notify.mobile_app_exemple")
+    assert (s["thermometre"], s["nuages"]) == ("sensor.exemple_dehors", "sensor.exemple_nuages")
     r = await suite(hass, r, {"meteo": METEO, "nuages": "sensor.exemple_nuages"})
     assert r["step_id"] == "redoux"
     assert r["data_schema"]({}) == {"pieces": ["sejour", "bureau"]}          # le couloir n'a pas de fenêtre
     r = await suite(hass, r, {"pieces": ["sejour", "bureau"]})
     assert r["step_id"] == "piece_redoux" and r["description_placeholders"]["piece"] == "Séjour"
-    r = await suite(hass, r, {"surface": 30, "inertie": "lourde", "limite": 24})
+    r = await suite(hass, r, {"surface": 30, "inertie": "lourde"})
     assert r["description_placeholders"] == {"piece": "Bureau", "rang": "2", "total": "2", "fenetres": "1"}
-    assert r["data_schema"]({"surface": 10}) == {"surface": 10, "inertie": "lourde", "limite": 24}
-    r = await suite(hass, r, {"surface": 10, "inertie": "moyenne", "limite": 25})
+    assert r["data_schema"]({"surface": 10}) == {"surface": 10, "inertie": "lourde"}
+    r = await suite(hass, r, {"surface": 10, "inertie": "moyenne"})
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done(wait_background_tasks=True)
     assert r["description"] == "reprise"                                     # le mot de la fin ne demande pas de les recréer
     sejour, bureau = [dict(s.data) for s in r["result"].subentries.values()]
+    assert r["result"].options["notification"] == "notify.mobile_app_exemple"
     assert sejour["nom"] == "Séjour" and sejour["thermometre"] == THERMOMETRE and sejour["surface"] == 30
     assert sejour["fenetres"][0] == {"surface": 2.0, "orientation": 180.0, "inclinaison": 90, "volet": SUD, "piloter": True,
                                      "transmission": 0.05}
@@ -112,6 +132,13 @@ async def test_reprise_de_redoux(hass, monde):
     assert sejour["fenetres"][2]["volet"] is None and bureau["fenetres"][0]["volet"] == NORD
     assert r["result"].runtime_data.volets == [SUD, NORD]
     assert (dict(entree_redoux.options), {i: dict(s.data) for i, s in entree_redoux.subentries.items()}) == avant
+
+
+async def test_redoux_present(hass, monde):
+    redoux(hass)
+    r = await ouvrir(hass)
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"next_step_id": "utiliser_redoux"})
+    assert r["type"] is FlowResultType.ABORT and r["reason"] == "utiliser_redoux" and not hass.config_entries.async_entries(DOMAIN)
 
 
 async def test_ne_rien_reprendre(hass, monde):
@@ -143,7 +170,7 @@ async def test_ajouter_une_piece(hass, monde):
     assert donnees["fenetres"] == [
         {"surface": 4.0, "orientation": 225.0, "inclinaison": 90, "volet": SUD, "piloter": True, "hauteur_min": 10.0},
         {"surface": 0.8, "orientation": 200.0, "inclinaison": 45, "volet": None, "piloter": False}]
-    assert hass.states.get("number.salon_limite").state == "25.5"            # rechargée : la pièce a ses entités
+    assert hass.states.get("sensor.salon_maximum_prevu") is not None         # rechargée : la pièce a ses entités
 
 
 async def test_nom_et_volet_deja_pris(hass, monde):
@@ -184,14 +211,12 @@ async def modifier(hass, entree, etape):
 async def test_modifier_la_piece(hass, monde):
     entree = creer_entree()
     c = await monter(hass, entree)
-    await hass.services.async_call("number", "set_value", {"entity_id": "number.salon_limite", "value": 27}, blocking=True)
     r = await modifier(hass, entree, "piece")
-    assert r["data_schema"]({})["limite"] == 27                              # la valeur réglée au tableau de bord
-    r = await suite_piece(hass, r, dict(SALON, nom="Séjour", limite=25))
+    r = await suite_piece(hass, r, dict(SALON, nom="Séjour"))
     assert r["type"] is FlowResultType.ABORT and r["reason"] == "reconfigure_successful"
     await hass.async_block_till_done(wait_background_tasks=True)
     sous = next(iter(entree.subentries.values()))
-    assert sous.title == "Séjour" and sous.data["limite"] == 25 and len(sous.data["fenetres"]) == 1
+    assert sous.title == "Séjour" and "limite" not in sous.data and len(sous.data["fenetres"]) == 1
     assert entree.runtime_data is not c
 
 
@@ -226,14 +251,52 @@ async def test_ajouter_une_fenetre(hass, monde):
 
 
 # ------------------------------------------------------------------ options
-async def test_options_gardent_les_reglages(hass, monde):
-    entree = creer_entree(reglages={"isolation": True}, notification="notify.mobile_app_exemple")
-    await monter(hass, entree)
+async def ecran(hass, entree, nom):
     r = await hass.config_entries.options.async_init(entree.entry_id)
+    assert r["type"] is FlowResultType.MENU and r["menu_options"] == ["maison", "notifications"]
+    return await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": nom})
+
+
+async def test_options_gardent_les_reglages(hass, monde):
+    entree = creer_entree(reglages={"isolation": True}, notification="notify.mobile_app_exemple", nuages="sensor.exemple_nuages")
+    await monter(hass, entree)
+    r = await ecran(hass, entree, "maison")
     r = await hass.config_entries.options.async_configure(r["flow_id"], {"meteo": METEO, "thermometre": THERMOMETRE})
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert dict(entree.options) == {"meteo": METEO, "thermometre": THERMOMETRE, "reglages": {"isolation": True}}
+    assert dict(entree.options) == {"meteo": METEO, "thermometre": THERMOMETRE, "panneau": True,
+                                    "notification": "notify.mobile_app_exemple", "reglages": {"isolation": True, "limite": 25.0}}
+
+
+async def test_ecran_des_notifications(hass, monde):
+    entree = creer_entree(reglages={"limite": 26.0}, notification="notify.mobile_app_exemple")
+    await monter(hass, entree)
+    r = await ecran(hass, entree, "notifications")
+    proposition = proposees(r)
+    assert proposition["heure_annonce"] == "21:00" and proposition["alerte_ouvrir"] == proposition["alerte_fermer"] == "urgente"
+    assert proposition["calme"] is proposition["discret"] is True and proposition["sourdine"] is False
+    for heure in ("16:59:00", "23:01:00"):
+        r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, heure_annonce=heure))
+        assert r["errors"] == {"heure_annonce": "heure_annonce"}
+    r = await hass.config_entries.options.async_configure(r["flow_id"], MESSAGES)      # destinataire vidé
+    assert r["step_id"] == "plages" and set(r["data_schema"]({})) == set(PLAGE)               # seulement la plage activée
+    r = await hass.config_entries.options.async_configure(r["flow_id"], PLAGE)
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert dict(entree.options) == {"meteo": METEO, "reglages": dict(REGLAGES_MESSAGES, limite=26.0)}
+    assert hass.states.get("time.a_la_fraiche_heure_de_la_prevision").state == "18:30:00"
+    # Aucune plage : pas d'écran de plus, et les heures d'avant sont gardées pour la prochaine fois.
+    r = await ecran(hass, entree, "notifications")
+    r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, calme=False))
+    assert r["type"] is FlowResultType.CREATE_ENTRY and r["data"]["reglages"]["calme_debut"] == "22:30"
+    # Urgentes remplacées : la seconde plage n'est demandée que si on l'ajoute.
+    r = await ecran(hass, entree, "notifications")
+    r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, calme=False, discret=True))
+    assert r["data_schema"]({}) == {"discret_debut": "23:00", "discret_fin": "07:00", "jour": False}
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"discret_debut": "23:00:00", "discret_fin": "07:00:00", "jour": True})
+    assert r["step_id"] == "plage_jour" and r["data_schema"]({}) == {"jour_debut": "09:00", "jour_fin": "17:00"}
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"jour_debut": "08:30:00", "jour_fin": "17:00:00"})
+    assert r["type"] is FlowResultType.CREATE_ENTRY and (r["data"]["reglages"]["jour"], r["data"]["reglages"]["jour_debut"]) == (True, "08:30")
 
 
 async def test_climatiseurs_proposes(hass, monde):
@@ -250,13 +313,13 @@ async def test_climatiseurs_proposes(hass, monde):
     await hass.async_block_till_done(wait_background_tasks=True)
     entree = r["result"]
     assert entree.runtime_data.climatiseurs == ["climate.exemple_split"]
-    r = await hass.config_entries.options.async_init(entree.entry_id)
+    r = await ecran(hass, entree, "maison")
     assert suggestions(r)["climatiseurs"] == ["climate.exemple_split"]
     r = await hass.config_entries.options.async_configure(r["flow_id"], {"meteo": METEO})          # champ vidé
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done(wait_background_tasks=True)
     assert "climatiseurs" not in entree.options and entree.runtime_data.climatiseurs == []
-    r = await hass.config_entries.options.async_init(entree.entry_id)
+    r = await ecran(hass, entree, "maison")
     assert suggestions(r)["climatiseurs"] is None                            # proposé, mais plus coché à la place de la personne
 
 

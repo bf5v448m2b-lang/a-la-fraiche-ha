@@ -91,13 +91,21 @@ L'intégration conseille d'ouvrir quand deux conditions sont réunies : la pièc
 
 L'intégration calcule un créneau pour toute la maison : de l'heure où l'air extérieur rafraîchit une première pièce jusqu'à celle où il la réchaufferait.
 
-1. **Le soir, à 21 h** (réglable, 22 h au plus tard), un message donne l'heure d'ouverture et l'heure de fermeture, même au milieu de la nuit. Il dit aussi ce que vaut une ouverture à 22 h, et ce que coûte une fermeture à 7 h. Si la nuit reste trop chaude, il conseille de garder fermé.
-2. **Au moment d'ouvrir**, un message part après vérification : deux relevés espacés de 10 minutes doivent montrer au moins 2 °C de moins dehors. Sans thermomètre extérieur, la météo sert de mesure et il faut 3 °C.
-3. **30 minutes avant la fin**, un message rappelle de refermer, plus tôt si l'air se réchauffe plus vite que prévu.
+1. **La prévision, le soir à 21 h** (réglable de 17 h à 23 h), donne l'heure d'ouverture et l'heure de fermeture, même au milieu de la nuit. Elle dit aussi ce que vaut une ouverture au coucher, et ce que coûte une fermeture à 7 h. Si la nuit reste trop chaude, elle conseille de garder fermé.
+2. **L'alerte pour ouvrir** part après vérification : deux relevés espacés de 10 minutes doivent montrer au moins 2 °C de moins dehors. Sans thermomètre extérieur, la météo sert de mesure et il faut 3 °C.
+3. **L'alerte pour refermer** part 30 minutes avant la fin, plus tôt si l'air se réchauffe plus vite que prévu.
 
-Aucun message entre 22 h et 7 h : la nuit, ni confirmation ni rappel. Après une heure de retard, un message dit « Pas encore ». Un créneau qui commence avant le message du soir est annoncé une heure à l'avance. Si une heure change d'au moins 30 minutes avant 22 h, vous recevez une seule correction.
+Vous choisissez les heures où ces notifications sont désactivées. Après une heure de retard, un message dit « Pas encore ». Un créneau qui commence avant la prévision est annoncé 30 minutes à l'avance. Si une heure change d'au moins 30 minutes dans l'heure qui suit la prévision, vous recevez une seule correction.
 
 Une pièce que vous n'aérez pas quatre nuits conseillées de suite ne fixe plus les heures et n'est plus citée. Elle revient dès que ses mesures montrent une aération.
+
+### Anticiper une forte chaleur
+
+L'aération regarde les prévisions sur 7 jours, si votre météo les donne. Quand une pièce doit dépasser votre limite dans plusieurs jours, l'intégration calcule ce qu'il lui restera de la fraîcheur de cette nuit. S'il en reste au moins 0,5 °C, elle conseille d'aérer dès maintenant et le dit.
+
+Une maison lourde peut être aérée plusieurs nuits à l'avance. Une maison légère aurait tout perdu : la page annonce la chaleur et dit qu'il est trop tôt.
+
+**Anticiper les fortes chaleurs** éteint, l'aération regarde 48 heures, comme les volets.
 
 **Climatisation.** Aucun conseil d'ouvrir quand elle tourne, ni pendant les 12 heures suivantes. Si vous aviez reçu des heures d'aération, un message vous dit de garder les fenêtres fermées.
 
