@@ -2,7 +2,7 @@
 
 Les instants sont des secondes (temps universel). La mémoire d'un volet est un dictionnaire enregistrable en JSON :
   vu, vu_h, position   dernier état stable observé, et quand
-  notre                « soleil » ou « nuit » si NOUS l'avons fermé, sinon None
+  notre                « soleil », « nuit », « soir » ou « absence » si NOUS l'avons fermé, sinon None
   virtuel              vrai si cette fermeture est simulée (rien n'a été commandé)
   ordre                dernier ordre envoyé {etat, h, essai, motif, fini, echec}
   mouvement, jour, nb  dernier mouvement, et nombre de mouvements automatiques du jour
@@ -11,6 +11,8 @@ Les instants sont des secondes (temps universel). La mémoire d'un volet est un 
   defaut               {etat, jour} si le volet n'a pas répondu
   protegeait           vrai si, au dernier passage, ce volet fermé protégeait la pièce
   nuit                 jour de la dernière fermeture de nuit (une seule par soir)
+  matin, soir          jour où l'ouverture du matin et la fermeture du soir ont été faites (une seule fois chacune)
+  main                 instant du dernier geste d'une personne
 `observer` note ce qui a bougé et qui l'a fait ; `decider` applique les règles et prépare l'ordre suivant."""
 from datetime import timedelta
 
@@ -39,6 +41,14 @@ REPLI_MIN, REPLI_MAX = 20.0, 26.0
 
 NUIT_DEBUT_H, NUIT_FIN_H = 0.5, 3.5      # isolation de nuit : fermeture de 30 min à 3 h 30 après le coucher
 HAUTEUR_LEVER = -0.83                    # bord supérieur du soleil à l'horizon
+MATIN_FENETRE_H = 2.0                    # l'ouverture du matin et la fermeture du soir ne se rattrapent pas au-delà
+SOIR_FENETRE_H = 2.0
+DEBUT_JOURNEE_H = 4                      # un volet manœuvré après cette heure n'est plus ouvert d'office ce matin
+JOUR_CHAUD_C, NUIT_DOUCE_C, CANICULE_C = 25.0, 16.0, 30.0   # deux journées chaudes suivies de nuits douces, ou une seule canicule
+JOURS_CHALEUR = 3                        # aujourd'hui et les deux jours suivants : ce que couvre le plan
+RENFORCEE = {"lumiere": "equilibre", "equilibre": "fraicheur"}      # chaque cran vise 1 °C de moins
+DEPART_S = 30 * MINUTE                   # toutes les personnes suivies parties depuis ce délai : absence
+
 
 
 
@@ -54,7 +64,7 @@ def degres(valeur):
 def volet_vide():
     return {"vu": None, "vu_h": None, "position": None, "notre": None, "virtuel": False, "ordre": None, "mouvement": None,
             "jour": None, "nb": 0, "geste": None, "passage": False, "sans_besoin": None, "defaut": None, "protegeait": False,
-            "nuit": None}
+            "nuit": None, "matin": None, "soir": None, "main": None, "ouvert_main": False, "referme": None}
 
 
 def etat_net(etat, position):
@@ -83,6 +93,7 @@ def _rendre(mem):
 def _geste(mem, maintenant, sens, protegeait):
     """Une personne a décidé : deux heures de repos, et jusqu'à la fin du passage du soleil si elle refuse la protection."""
     mem["geste"] = maintenant + GESTE_S
+    mem["main"], mem["ouvert_main"] = maintenant, sens == OUVERT
     mem["passage"] = sens == OUVERT and (protegeait or mem["passage"])
     _rendre(mem)
     return "geste"
@@ -141,6 +152,13 @@ def _confirmer(mem, etat):
     mem["defaut"] = None
     mem["notre"] = ordre["motif"] if etat == FERME else None
     mem["virtuel"] = False
+    _fait(mem, ordre["motif"], ordre.get("jour"))
+
+
+def _fait(mem, motif, jour):
+    """L'ouverture du matin et la fermeture du soir ne se font qu'une fois par jour."""
+    if motif in ("matin", "soir"):
+        mem[motif] = jour
 
 
 def refermer_par_un_autre(mem, ordre_autre):
@@ -156,7 +174,7 @@ def quitter_simulation(mem):
     """Le pilotage devient réel : les fermetures simulées et leurs compteurs n'ont jamais existé."""
     if mem["virtuel"]:
         mem["notre"], mem["virtuel"] = None, False
-    mem["mouvement"], mem["nb"], mem["nuit"] = None, 0, None
+    mem["mouvement"], mem["nb"], mem["nuit"], mem["matin"], mem["soir"] = None, 0, None, None, None
 
 
 # ------------------------------------------------------------------ volet : que faire ?
@@ -176,12 +194,19 @@ def doit_rester_ferme(mem, etat, c):
 
 
 def souhait(mem, etat, c):
-    """(action, motif, raison) : « fermer », « ouvrir » ou None, d'après les seules règles du soleil et de la nuit.
+    """(action, motif, raison) : « fermer », « ouvrir » ou None, d'après l'absence, l'heure, le soleil et la nuit.
 
     c : {h, jour, heure (heure locale, en heures), ouverture (idem), demande (vrai, faux ou None sans prévisions), bientot
     (fermeture prévue d'ici deux heures), en_face, reste_h (soleil restant), soleil_leve, depuis_coucher_h ou None, froid
-    (vrai, faux ou None), protection, isolation}."""
+    (vrai, faux ou None), protection, isolation}, et pour les fonctions choisies : absent (ce volet reste fermé), matin et soir
+    (c'est le moment), soir_passe (fermé pour la soirée), debut_jour (début de la journée)."""
+    if c.get("absent"):
+        if etat == OUVERT:
+            return "fermer", "absence", "vous êtes absent"
+        return None, None, "fermé pendant votre absence"
     if etat == OUVERT:
+        if c.get("soir") and mem.get("soir") != c["jour"]:
+            return "fermer", "soir", "c'est la fermeture du soir"
         if c["protection"] and c["demande"]:
             return "fermer", "soleil", "le soleil ferait trop chauffer la pièce"
         nuit = c["depuis_coucher_h"]
@@ -191,22 +216,50 @@ def souhait(mem, etat, c):
         if c["demande"] is None and c["protection"]:
             return None, None, "ouvert ; sans prévisions météo, aucune fermeture nouvelle"
         return None, None, "ouvert ; la pièce peut recevoir ce soleil" if c["en_face"] else "ouvert ; pas de soleil sur la vitre"
+    if c.get("matin") and mem.get("matin") != c["jour"] and (mem.get("main") is None or mem["main"] < c["debut_jour"]):
+        if not (c["protection"] and (c["demande"] or c["bientot"])):
+            return "ouvrir", "matin", "c'est l'ouverture du matin"
+        mem["notre"], mem["matin"] = "soleil", c["jour"]     # le soleil passe d'abord : il s'ouvrira après lui
     if not mem["notre"]:
         return None, None, "fermé par une personne ou un autre système ; il ne sera pas rouvert"
     if c["protection"] and c["demande"]:
         mem["notre"] = "soleil"
         return None, None, "fermé ; il protège la pièce du soleil"
+    if c.get("soir_passe"):
+        return None, None, "fermé pour la soirée"
+    if mem["notre"] == "soir":
+        return None, None, "fermé hier soir ; l'ouverture du matin est éteinte ou passée"
     if not c["soleil_leve"]:
         return None, None, "fermé ; il se rouvrira le matin"
     if c["heure"] < c["ouverture"]:
         return None, None, "fermé ; il se rouvrira à l'heure d'ouverture réglée"
     if mem["notre"] == "nuit":
         return "ouvrir", "nuit", "le jour est levé"
+    if mem["notre"] == "absence":
+        return "ouvrir", "absence", "vous êtes de retour"
+    if c["protection"] and c["bientot"] and mem.get("matin") == c["jour"] and not c["en_face"]:
+        return None, None, "fermé ; le soleil va bientôt arriver sur la vitre"
     if not c["en_face"]:
         return "ouvrir", "soleil", "le soleil a quitté la vitre"
     if mem["sans_besoin"] is not None and c["h"] - mem["sans_besoin"] >= SANS_BESOIN_S and c["reste_h"] >= SOLEIL_RESTANT_H:
         return "ouvrir", "soleil", "la pièce peut de nouveau recevoir du soleil"
     return None, None, "fermé ; il se rouvrira quand le soleil aura quitté la vitre, ou avant si la pièce le permet"
+
+
+def a_refermer(mem, etat, c):
+    """Volet ouvert à la main ce matin alors que le soleil ferait trop chauffer la pièce : il est refermé une seule fois. Si la
+    protection l'a déjà fermé aujourd'hui, la réouverture est un choix : elle est respectée."""
+    return bool(c.get("refermer") and c["demande"] and etat == OUVERT and mem.get("referme") != c["jour"]
+                and mem.get("ouvert_main") and mem["main"] is not None and c["debut_jour"] <= mem["main"] < c["fin_matin"])
+
+
+def quelqu_un(commun, debut_jour):
+    """Phrase disant qui est passé depuis `debut_jour`, ou None. `commun` : {sur_place, personne_vue}, les derniers instants."""
+    if (commun.get("sur_place") or 0) >= debut_jour:
+        return "un volet a été bougé à la main"
+    if (commun.get("personne_vue") or 0) >= debut_jour:
+        return "une personne suivie était à la maison"
+    return None
 
 
 def decider(mem, etat, c, reel):
@@ -231,8 +284,17 @@ def decider(mem, etat, c, reel):
     if not reel:
         if mem["ordre"] and h - mem["ordre"]["h"] >= DELAI_ORDRE_S:
             _oublier_ordre(mem)                       # parti juste avant le retour en simulation : jamais renvoyé
+        # La fermeture du soir simulée ne dure pas au-delà de la matinée : en vrai, quelqu'un aurait rouvert le volet.
+        if mem["virtuel"] and mem["notre"] == "soir" and mem["soir"] != c["jour"] and c["soleil_leve"] \
+                and c["heure"] >= c["ouverture"] + MATIN_FENETRE_H:
+            mem["notre"], mem["virtuel"] = None, False
         if mem["virtuel"]:
             etat = FERME
+    # Déjà dans l'état voulu au moment prévu : c'est fait, on n'y reviendra pas aujourd'hui.
+    if c.get("matin") and etat == OUVERT:
+        mem["matin"] = c["jour"]
+    if c.get("soir") and etat == FERME:
+        mem["soir"] = c["jour"]
     ordre = mem["ordre"]
     if ordre and not ordre["fini"]:
         if h - ordre["h"] < DELAI_ORDRE_S:
@@ -241,15 +303,18 @@ def decider(mem, etat, c, reel):
         if action is None or (FERME if action == "fermer" else OUVERT) != ordre["etat"]:
             _oublier_ordre(mem)                       # l'ordre n'a plus lieu d'être
         elif ordre["essai"] == 1:
-            ordre["essai"], ordre["h"], ordre["motif"], mem["mouvement"] = 2, h, motif, h
+            ordre["essai"], ordre["h"], ordre["motif"], ordre["jour"], mem["mouvement"] = 2, h, motif, c["jour"], h
             return dict(rien, action=action, motif=motif, raison=raison, renvoi=True)
         else:
             ordre["fini"], ordre["echec"] = True, True
             mem["defaut"] = {"etat": ordre["etat"], "jour": c["jour"]}
             return dict(rien, raison="n'a pas répondu après deux essais", defaut=True)
-    if mem["passage"]:
+    if c.get("soir") and verrouille(mem, h):
+        mem["soir"] = c["jour"]                       # manœuvré à l'heure de fermer : on le laisse pour ce soir
+    refermer = not c.get("absent") and a_refermer(mem, etat, c)
+    if mem["passage"] and not c.get("absent") and not refermer:
         return dict(rien, raison="une personne l'a rouvert ; on le laisse jusqu'à la fin de ce passage du soleil")
-    if verrouille(mem, h):
+    if mem["geste"] is not None and h < mem["geste"] and not refermer:
         return dict(rien, raison="une personne vient de le manœuvrer ; on n'y touche plus pendant deux heures")
     action, motif, raison = souhait(mem, etat, c)
     if action is None:
@@ -263,13 +328,19 @@ def decider(mem, etat, c, reel):
         return dict(rien, raison="nombre de mouvements automatiques du jour atteint")
     mem["nb"] += 1
     mem["mouvement"] = h
+    if action == "fermer" and motif == "soleil":
+        if refermer:
+            mem["geste"], mem["passage"] = None, False
+            raison = "ouvert ce matin, mais le soleil ferait trop chauffer la pièce ; si vous le rouvrez, il restera ouvert"
+        mem["referme"] = c["jour"]
     if action == "fermer" and motif == "nuit":
         mem["nuit"] = c["jour"]
     if reel:
         mem["ordre"] = {"etat": FERME if action == "fermer" else OUVERT, "h": h, "essai": 1, "motif": motif,
-                        "fini": False, "echec": False}
+                        "jour": c["jour"], "fini": False, "echec": False}
     else:
         mem["notre"], mem["virtuel"] = (motif, True) if action == "fermer" else (None, False)
+        _fait(mem, motif, c["jour"])
     return dict(rien, action=action, motif=motif, raison=raison)
 
 
@@ -286,6 +357,25 @@ def depuis_coucher(moment, latitude, longitude):
         if soleil_leve(moment - timedelta(minutes=5 * i), latitude, longitude):
             return (i - 0.5) / 12.0
     return None
+
+
+def coucher(midi, latitude, longitude):
+    """Coucher du soleil (à 3 min près) qui suit `midi`, ou None s'il ne se couche pas dans les 12 heures."""
+    for i in range(1, 145):
+        if not soleil_leve(midi + timedelta(minutes=5 * i), latitude, longitude):
+            return midi + timedelta(minutes=5 * i - 2.5)
+    return None
+
+
+def absence_par_les_personnes(mem, etats, maintenant):
+    """Vrai si toutes les personnes suivies sont parties depuis une demi-heure. `etats` : leurs états (None si inconnu) ;
+    `mem` garde depuis quand la maison est vide. Un état inconnu vaut présence : rien ne se ferme dans le doute."""
+    if not etats or any([e in (None, "home", "unknown", "unavailable") for e in etats]):
+        mem["parti"] = None
+        return False
+    if mem.get("parti") is None:
+        mem["parti"] = maintenant
+    return maintenant - mem["parti"] >= DEPART_S
 
 
 def points_relatifs(points, maintenant):
@@ -356,12 +446,25 @@ def besoin_volet(fenetres, volet, plan, soleil):
     return {"demande": demande, "bientot": bientot, "en_face": en_face, "reste_h": reste}
 
 
-def raison_piece(plan, reglee, moyenne, repli):
+def forte_chaleur(points, maintenant, tz):
+    """Une forte chaleur est-elle annoncée d'ici trois jours ? `points` : [[instant, °C, …]]. Les heures passées ne comptent pas."""
+    chauds = 0
+    for j in range(JOURS_CHALEUR):
+        matin, soir, lendemain = [aeration.a_l_heure(maintenant, tz, heure, k) for heure, k in ((6, j), (22, j), (10, j + 1))]
+        jour = [p[1] for p in points if matin <= p[0] < soir and p[0] > maintenant - HEURE]
+        nuit = [p[1] for p in points if soir <= p[0] <= lendemain and p[0] > maintenant - HEURE]
+        if jour and max(jour) >= CANICULE_C:
+            return True
+        chauds += bool(jour and nuit and max(jour) >= JOUR_CHAUD_C and min(nuit) >= NUIT_DOUCE_C)
+    return chauds >= 2
+
+
+def raison_piece(plan, reglee, moyenne, repli, chaleur=False):
     """Phrase affichée avec le maximum prévu. `reglee` : la limite choisie (Fraîcheur vise 1 °C de moins, Lumière tolère 1 °C de plus)."""
     limite = ""
     if plan is not None:
         limite = degres(plan["limite"]) + (
-            " avec la priorité Fraîcheur" if plan["limite"] < reglee else " avec la priorité Lumière" if plan["limite"] > reglee else "")
+            " à cause de la forte chaleur annoncée" if chaleur else " avec la priorité Fraîcheur" if plan["limite"] < reglee else " avec la priorité Lumière" if plan["limite"] > reglee else "")
     if plan is None:
         texte = "Aucune prévision météo utilisable : aucune fermeture nouvelle."
     elif plan["raison"] == "froid":
@@ -426,7 +529,7 @@ def calculer(entrees):
         pieces[cle] = {"temperature": t, "source": source, "mesure": valables.get(cle), "soleil_kw": soleil_kw,
                        "sans": plan["sans"] if plan else None, "avec": plan["avec"] if plan else None, "prevus": prevus,
                        "code": plan["raison"] if plan else "sans_previsions",
-                       "raison": raison_piece(plan, p["limite"], moyenne, repli)}
+                       "raison": raison_piece(plan, p["limite"], moyenne, repli, entrees.get("chaleur", False))}
     return {"pieces": pieces, "volets": volets, "previsions": serie is not None, "dehors": serie[0][0] if serie else None,
             "aeration": aeration.calculer(a_aerer, [m[0] for m in serie], entrees["coucher_h"],
                                             entrees["matin_h"]) if a_aerer else None,

@@ -8,16 +8,17 @@ import datetime as dt
 import logging
 
 from homeassistant.components import persistent_notification
+from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import aeration, coeur, maison, meteo, pilotage
-from .const import (CLE_COORDINATION, CLE_REGLAGES, DOMAIN, ENTITE_AUTRE_PILOTE, PERIODE_MIN, REGLAGES_DEFAUT, TAILLE_JOURNAL,
+from . import aeration, coeur, langues, maison, meteo, pilotage
+from .const import (CLE_COORDINATION, CLE_PERSONNES, CLE_REGLAGES, DOMAIN, ENTITE_AUTRE_PILOTE, PERIODE_MIN, REGLAGES_DEFAUT, TAILLE_JOURNAL,
                     TITRE, VERSION_MEMOIRE)
 
 _LOGGER = logging.getLogger(__name__)
@@ -26,6 +27,9 @@ RELECTURE_PREVISIONS_S = 30 * 60
 NOUVEL_ESSAI_PREVISIONS_S = 4 * 60
 SAUVEGARDE_ORDINAIRE_S = 15 * 60
 SERVICES = {"fermer": ("close_cover", pilotage.FERME), "ouvrir": ("open_cover", pilotage.OUVERT)}
+APRES_APPEL_S = 300                    # après un ordre de Home Assistant, un volet qui bouge ne prouve pas que quelqu'un est là
+CIBLES_LARGES = ("area_id", "device_id", "label_id", "floor_id")
+DOMAINES_ORDRES = ("cover", "homeassistant", "button", "scene")
 ETIQUETTE = DOMAIN + "_aeration"
 APPLICATION = "mobile_app_"
 # iPhone : « notification urgente » (time-sensitive) ; Android : livrée aussitôt, même en veille.
@@ -53,7 +57,14 @@ class Coordinateur:
                 if volet and f.get("piloter") and volet not in self.volets:
                     self.volets.append(volet)
         self.climatiseurs = list(entry.options.get("climatiseurs") or [])
+        self.personnes = list(entry.options.get(CLE_PERSONNES) or [])
+        self.zones = {z: set(v) for z, v in maison.zones(entry.options, self.pieces).items()}
+        self.absent = False
+        self.chaleur = False              # forte chaleur annoncée : la protection vise 1 °C de moins
+        self.fermeture_soir = None        # heure de la fermeture d'aujourd'hui, en texte
+        self._appels = {}                 # {volet: instant du dernier ordre passé par Home Assistant}
         self.memoire = {}
+        self.traduire = langues.de(hass, DOMAIN)      # à l'affichage seulement : le journal et les raisons restent en français
         self.resultats = {}               # {pièce: résultat du dernier calcul}
         self.raisons = {}                 # {volet: phrase}
         self.sans_commande = []
@@ -83,9 +94,25 @@ class Coordinateur:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="autre_pilote")
         if cle == "heure_annonce" and not "%02d:00" % aeration.ANNONCE_MIN <= valeur <= "%02d:00" % aeration.ANNONCE_MAX:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="heure_annonce")
+        maintenant = dt_util.utcnow()
+        if cle == "absent_fin":
+            if valeur <= maintenant:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="retour_passe")
+            valeur = valeur.isoformat()
         reglages = dict(self.entry.options.get(CLE_REGLAGES) or {})
         reglages[cle] = valeur
+        depasse = self.retour is None or self.retour <= maintenant
+        if cle == "absent_date" and valeur and depasse:          # une date à corriger plutôt qu'un champ vide
+            demain = dt_util.now().replace(hour=18, minute=0, second=0, microsecond=0) + dt.timedelta(days=1)
+            reglages["absent_fin"] = dt_util.as_utc(demain).isoformat()
+        elif cle == "absent" and (not valeur or depasse):        # la date de retour ne sert qu'une fois
+            reglages["absent_date"] = False
         self.hass.config_entries.async_update_entry(self.entry, options=dict(self.entry.options, **{CLE_REGLAGES: reglages}))
+
+    @property
+    def retour(self):
+        """Date et heure de retour enregistrées, ou None."""
+        return dt_util.parse_datetime(str(self.reglage("absent_fin") or ""))
 
     @property
     def limite(self):
@@ -153,7 +180,9 @@ class Coordinateur:
             return
         if self.tous_volets:
             self._arrets.append(async_track_state_change_event(self.hass, self.tous_volets, self._sur_volet))
-        self._arrets.append(async_track_state_change_event(self.hass, [ENTITE_AUTRE_PILOTE] + self.climatiseurs, self._sur_autre))
+        self._arrets.append(async_track_state_change_event(self.hass, [ENTITE_AUTRE_PILOTE] + self.climatiseurs + self.personnes,
+                                                          self._sur_autre))
+        self._arrets.append(self.hass.bus.async_listen(EVENT_CALL_SERVICE, self._sur_appel))
         self._arrets.append(async_track_time_interval(self.hass, self._sur_periode, dt.timedelta(minutes=PERIODE_MIN)))
         self.demander_passage()
 
@@ -185,6 +214,33 @@ class Coordinateur:
             return
         if geste or ancien is None or nouveau is None or ancien.state != nouveau.state:
             self.demander_passage()
+
+    @callback
+    def _sur_appel(self, evenement):
+        """Retient les volets qu'un ordre de Home Assistant (écran, automatisation, autre intégration) peut faire bouger : la
+        personne est peut-être ailleurs. Une cible large ou une scène vaut pour tous."""
+        domaine, donnees = evenement.data.get("domain"), evenement.data.get("service_data") or {}
+        if domaine not in DOMAINES_ORDRES:
+            return
+        cibles = donnees.get("entity_id") or []
+        cibles = [str(x).strip() for x in (cibles.split(",") if isinstance(cibles, str) else cibles)]
+        registre = er.async_get(self.hass)
+
+        def appareil(entite):
+            ligne = registre.async_get(entite)
+            return ligne.device_id if ligne is not None else None
+        tous = domaine == "scene" or "all" in cibles or any([donnees.get(x) for x in CIBLES_LARGES])
+        vises = [x for x in map(appareil, cibles) if x]          # un bouton du même appareil fait aussi bouger le volet
+        for e in self.volets:
+            if tous or e in cibles or (vises and appareil(e) in vises):
+                self._appels[e] = dt_util.utcnow().timestamp()
+
+    def _sur_place(self, entite, maintenant):
+        """Ce mouvement prouve-t-il que quelqu'un est dans la maison ? Jamais si Home Assistant l'a commandé."""
+        etat = self.hass.states.get(entite)
+        if etat is None or etat.context.user_id is not None or etat.context.parent_id is not None:
+            return False
+        return maintenant - self._appels.get(entite, 0) > APRES_APPEL_S
 
     @callback
     def _sur_autre(self, evenement):
@@ -248,9 +304,13 @@ class Coordinateur:
         etat, position = self._etat(entite)
         fin, passage = mem["geste"], mem["passage"]
         geste = pilotage.observer(mem, etat, position, maintenant, autre) == "geste"
+        if geste and self._sur_place(entite, maintenant):
+            self.memoire["sur_place"], self._a_sauver = maintenant, True
         # Un volet qui annonce chaque étape de sa course ne remplit pas le journal : une ligne par manœuvre.
         if geste and (fin is None or mem["geste"] - fin > pilotage.DELAI_ORDRE_S or passage != mem["passage"]):
             suite = "jusqu'à la fin de ce passage du soleil" if mem["passage"] else "pendant deux heures"
+            if self.reglage("refermer") and mem["ouvert_main"] and mem["referme"] != dt_util.now().date().isoformat() and dt_util.now().hour < 12:
+                suite += ", sauf s'il faut le refermer une fois à cause du soleil"
             self._noter("« %s » manœuvré par vous ou par une automatisation : on n'y touche plus %s." % (self.nom(entite), suite))
         pilotage.refermer_par_un_autre(mem, autre)
         return geste
@@ -302,6 +362,15 @@ class Coordinateur:
         proche = min(self.memoire["previsions"]["points"], key=lambda p: abs(p[0] - h))
         return proche[1] if abs(proche[0] - h) <= 3600 else None
 
+    def _priorite(self, previsions, h, tz):
+        """La priorité choisie, un cran plus fraîche quand une forte chaleur est annoncée. Tenue jusqu'au soir : en fin d'après-midi,
+        la chaleur passée n'est plus dans les prévisions, mais la pièce en est encore chargée."""
+        jour, priorite = dt.datetime.fromtimestamp(h, tz).date().isoformat(), self.reglage("priorite")
+        if previsions and pilotage.forte_chaleur(previsions["points"] + (previsions.get("loin") or []), h, tz):
+            self.memoire["chaleur"] = jour
+        self.chaleur = self.memoire.get("chaleur") == jour and priorite in pilotage.RENFORCEE
+        return pilotage.RENFORCEE[priorite] if self.chaleur else priorite
+
     def _entrees(self, instant):
         h = instant.timestamp()
         gardees = self.memoire["previsions"]
@@ -330,7 +399,8 @@ class Coordinateur:
                            "k_aeration": mem.get("k_aeration", coeur.K_AERATION_DEPART), "ouverte": cle in ouvertes,
                            "aeree": aeration.piece_aeree(mem)}
         valables = gardees and h - gardees["h"] <= pilotage.PREVISIONS_VALABLES_S
-        return {"h": h, "moment": instant, "latitude": latitude, "longitude": longitude,
+        priorite = self._priorite(gardees if valables else None, h, tz)
+        return {"h": h, "moment": instant, "chaleur": self.chaleur, "latitude": latitude, "longitude": longitude,
                 "points": gardees["points"] if valables else None,
                 "loin": gardees.get("loin") if valables and self.reglage("anticiper") else None,
                 "dehors": dehors[0] if pilotage.mesure_valable(dehors, h) and not au_soleil else None,
@@ -338,7 +408,7 @@ class Coordinateur:
                 "coucher_h": coucher / 3600 if coucher > 0 else None,
                 "virtuels": [e for e, m in self.memoire["volets"].items() if m["virtuel"] and not self.reel],
                 "nuages": meteo.nebulosite(self.hass, self.entry.options.get("nuages")),
-                "priorite": self.reglage("priorite"), "pieces": pieces, "etats": etats}
+                "priorite": priorite, "pieces": pieces, "etats": etats}
 
     # ------------------------------------------------------------------ un passage
     async def async_passage(self):
@@ -393,16 +463,50 @@ class Coordinateur:
     def _decider(self, calcul, maintenant, reel):
         """Décide pour chaque volet et prévient l'autre intégration. Rend les ordres à envoyer."""
         local = dt_util.now()
-        ouverture = dt_util.parse_time(str(self.reglage("ouverture"))) or dt.time(8, 0)
-        commun = {"h": maintenant, "jour": local.date().isoformat(), "heure": local.hour + local.minute / 60.0,
-                  "ouverture": ouverture.hour + ouverture.minute / 60.0, "froid": calcul["froid"],
+        heure = local.hour + local.minute / 60.0
+        ouvertures = {}
+        for cle in ("ouverture", "ouverture_chambres"):
+            t = dt_util.parse_time(str(self.reglage(cle))) or dt.time(8, 0)
+            ouvertures[cle] = t.hour + t.minute / 60.0
+        if self.reglage("absent") and self.reglage("absent_date") and self.retour and self.retour.timestamp() <= maintenant:
+            self._noter("Absence terminée : la date de retour est arrivée.")
+            self.regler("absent", False)
+        debut_jour = local.replace(hour=pilotage.DEBUT_JOURNEE_H, minute=0, second=0, microsecond=0).timestamp()
+        etats = [self.hass.states.get(p) for p in self.personnes]
+        if any([s is not None and s.state == "home" for s in etats]):
+            self.memoire["personne_vue"] = maintenant
+        parties = pilotage.absence_par_les_personnes(self.memoire, [None if s is None else s.state for s in etats], maintenant)
+        self.absent = bool(self.reglage("absent") or parties)
+        soir = soir_passe = False
+        self.fermeture_soir = None
+        if self.reglage("soir"):
+            coucher = pilotage.coucher(local.replace(hour=12, minute=0, second=0, microsecond=0),
+                                       self.hass.config.latitude, self.hass.config.longitude)
+            if coucher is not None:
+                decalage = dt.timedelta(minutes=abs(float(self.reglage("soir_apres"))))
+                fermeture = coucher - decalage if self.reglage("soir_avant") else coucher + decalage
+                self.fermeture_soir = "%d h %02d" % (fermeture.hour, fermeture.minute)
+                depuis = (local - fermeture).total_seconds() / 3600.0
+                soir, soir_passe = 0 <= depuis < pilotage.SOIR_FENETRE_H, depuis >= 0
+                if soir_passe and self.reglage("soir_vide") and not self._soir_accorde(local.date().isoformat(), debut_jour):
+                    soir, soir_passe, self.fermeture_soir = False, False, None
+        commun = {"h": maintenant, "jour": local.date().isoformat(), "heure": heure, "froid": calcul["froid"],
+                  "debut_jour": debut_jour, "refermer": self.reglage("refermer"),
                   "soleil_leve": calcul["soleil_leve"], "depuis_coucher_h": calcul["depuis_coucher_h"],
                   "protection": self.reglage("protection"), "isolation": self.reglage("isolation")}
         ordres, fermes = [], []
         for e in self.volets:
             mem = self.memoire["volets"][e]
             self._observer(e, maintenant)            # il a pu bouger pendant le calcul
-            c = dict(commun, **calcul["volets"][e])
+            ouverture = ouvertures["ouverture_chambres" if e in self.zones["chambres"] else "ouverture"]
+            # Matin et soir : les volets des zones vie et chambres. Absence : ceux de la zone absent.
+            du_jour = e in self.zones["vie"] or e in self.zones["chambres"]
+            fin_matin = local.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() \
+                + (ouverture + pilotage.MATIN_FENETRE_H) * 3600
+            c = dict(commun, ouverture=ouverture, fin_matin=fin_matin, absent=self.absent and e in self.zones["absent"],
+                     soir=soir and du_jour, soir_passe=soir_passe and du_jour,
+                     matin=bool(du_jour and self.reglage("matin") and calcul["soleil_leve"]
+                                and ouverture <= heure < ouverture + pilotage.MATIN_FENETRE_H), **calcul["volets"][e])
             etat = self._etat(e)[0]
             d = pilotage.decider(mem, etat, c, reel)
             if pilotage.doit_rester_ferme(mem, etat, c):
@@ -413,7 +517,7 @@ class Coordinateur:
                 self._noter("« %s » n'a pas répondu après deux essais." % nom)
             if d["action"] is None:
                 continue
-            verbe = {"fermer": "fermé", "ouvrir": "rouvert"}[d["action"]]
+            verbe = "fermé" if d["action"] == "fermer" else "ouvert" if d["motif"] == "matin" else "rouvert"
             if d["renvoi"]:
                 self._noter("« %s » n'est pas encore %s : second et dernier essai." % (nom, verbe))
             else:
@@ -422,6 +526,17 @@ class Coordinateur:
                 ordres.append((e, d["action"]))
         self._publier_coordination(fermes)
         return ordres
+
+    def _soir_accorde(self, jour, debut_jour):
+        """« Si personne n'est passé » : décidé une fois, à l'heure de fermer, puis tenu toute la soirée. Une absence l'emporte."""
+        soir = self.memoire.get("soir_vide") or {}
+        if soir.get("jour") != jour:
+            passe = None if self.absent else pilotage.quelqu_un(self.memoire, debut_jour)
+            soir = self.memoire["soir_vide"] = {"jour": jour, "fermer": passe is None}
+            self._a_sauver = True
+            if passe:
+                self._noter("Pas de fermeture ce soir : %s aujourd'hui." % passe)
+        return soir["fermer"]
 
     def _publier_coordination(self, fermes):
         self._coordination()["soleil"] = {"par": DOMAIN, "reel": bool(self.reel and self.reglage("protection")),
@@ -450,8 +565,8 @@ class Coordinateur:
             raisons.append("Un autre système pilote déjà les volets pour de vrai.")
         if not self.volets:
             raisons.append("Aucun volet à piloter : ajoutez une pièce et ses fenêtres.")
-        if not self.reglage("protection") and not self.reglage("isolation"):
-            raisons.append("La protection solaire et l'isolation de nuit sont éteintes.")
+        if not any([self.reglage(f) for f in ("protection", "isolation", "matin", "soir")]) and not self.absent:
+            raisons.append("Aucune fonction des volets n'est allumée.")
         if not calcul["previsions"]:
             raisons.append("Aucune prévision météo utilisable : aucune fermeture nouvelle.")
         self.sans_commande = raisons
@@ -490,7 +605,7 @@ class Coordinateur:
             if not (self.reglage("message_creneau") if famille == "creneau" else self.reglage("alerte_" + famille) != "non"):
                 continue
             # Dans Home Assistant aussi : même identifiant, chaque message remplace le précédent.
-            persistent_notification.async_create(self.hass, texte, title=TITRE, notification_id=ETIQUETTE)
+            persistent_notification.async_create(self.hass, self.traduire(texte), title=self.traduire(TITRE), notification_id=ETIQUETTE)
             aeration.noter_affichee(mem, famille, maintenant, dt_util.get_default_time_zone())
             self._a_sauver = True
             if not cible:
@@ -527,15 +642,20 @@ class Coordinateur:
             _LOGGER.debug("Météo non relue : %s", erreur)
 
     def _urgente(self, famille):
-        """Message choisi comme urgent, hors des heures où un standard le remplace. La prévision du soir ne l'est jamais."""
+        """Message choisi comme urgent, hors des heures où les urgents sont désactivés. La prévision du soir ne l'est jamais."""
         if famille == "creneau" or self.reglage("alerte_" + famille) != "urgente":
             return False
-        plages = [self._plage("discret")] + ([self._plage("jour")] if self.reglage("discret") else [])
-        return not any(aeration.dans_la_plage(dt_util.now().strftime("%H:%M"), *p) for p in plages)
+        return not any(aeration.dans_la_plage(dt_util.now().strftime("%H:%M"), *p) for p in self._plages_urgentes())
+
+    def _plages_urgentes(self):
+        """Heures où les notifications urgentes sont désactivées : une plage, et une seconde si elle a été ajoutée."""
+        return [self._plage("sourdine"), self._plage("jour")] if self.reglage("sourdine") else []
 
     def _muets(self):
-        """Heures où chaque message est désactivé : elles dépendent de son genre, standard ou urgent."""
-        return {f: self._plage("sourdine" if f != "creneau" and self.reglage("alerte_" + f) == "urgente" else "calme")
+        """Heures où chaque message est désactivé : elles dépendent de son genre. Un urgent remplacé par un standard part toujours."""
+        urgentes = [] if self.reglage("discret") else self._plages_urgentes()
+        return {f: aeration.plage_du_moment(urgentes, dt_util.now().strftime("%H:%M"))
+                if f != "creneau" and self.reglage("alerte_" + f) == "urgente" else self._plage("calme")
                 for f in ("creneau", "ouvrir", "fermer")}
 
     def _plage(self, nom):
@@ -545,14 +665,14 @@ class Coordinateur:
         return tuple([str(self.reglage(nom + bord))[:5] for bord in ("_debut", "_fin")])
 
     async def _notifier_personne(self, cible, message, urgente=False):
-        service = cible.split(".", 1)[1]
+        service, titre, message = cible.split(".", 1)[1], self.traduire(TITRE), self.traduire(message)
         if self.hass.services.has_service("notify", service):
             # Même étiquette : sur le téléphone, chaque message remplace le précédent.
             details = {"data": dict({"tag": ETIQUETTE}, **(URGENTE if urgente else {}))} if service.startswith(APPLICATION) else {}
-            await self.hass.services.async_call("notify", service, dict({"title": TITRE, "message": message}, **details),
+            await self.hass.services.async_call("notify", service, dict({"title": titre, "message": message}, **details),
                                                 blocking=False)
         else:
-            await self.hass.services.async_call("notify", "send_message", {"entity_id": cible, "title": TITRE,
+            await self.hass.services.async_call("notify", "send_message", {"entity_id": cible, "title": titre,
                                                                            "message": message}, blocking=False)
 
     async def _effacer_notification(self, cible):

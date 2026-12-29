@@ -1,0 +1,616 @@
+{
+  "title": "Frescura",
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Questa integrazione è già installata.",
+      "utiliser_redoux": "Non è stato installato nulla. La protezione dal caldo si regola in Disgelo, nella pagina Tapparelle."
+    },
+    "create_entry": {
+      "default": "Tutto pronto, in simulazione: nessuna tapparella si muoverà. Aggiungi le tue stanze e le loro finestre con «Aggiungi una stanza». Quando le decisioni ti convincono, attiva «Modalità reale».",
+      "reprise": "Tutto pronto, in simulazione: nessuna tapparella si muoverà. Le tue stanze sono state importate da Disgelo: controlla le loro finestre. Quando le decisioni ti convincono, attiva «Modalità reale»."
+    },
+    "error": {
+      "meteo_muette": "Questo servizio meteo non ha risposto. Attendi qualche minuto e conferma di nuovo, oppure scegline un altro.",
+      "meteo_sans_heures": "Questo servizio meteo non fornisce previsioni ora per ora. Scegline un altro.",
+      "meteo_trop_courte": "Questo servizio meteo fornisce meno di diciotto ore di previsioni. Scegline un altro.",
+      "nuages_illisibles": "Questo sensore non fornisce un numero in questo momento. Scegline un altro, oppure lascia il campo vuoto.",
+      "heure_annonce": "Scegli un orario tra le 17:00 e le 23:00."
+    },
+    "step": {
+      "piece_redoux": {
+        "data": {
+          "inertie": "Inerzia termica",
+          "surface": "Superficie della stanza",
+          "zone_ha": "Area di Home Assistant"
+        },
+        "data_description": {
+          "inertie": "Leggera: struttura in legno, sottotetto. Media: muri con isolamento interno, pavimento in piastrelle. Pesante: muri in pietra, mattoni o cemento senza isolante sul lato interno, massetto spesso. Nel dubbio: media. Poi l'integrazione si corregge con le tue misure.",
+          "surface": "La superficie del pavimento. Basta una precisione di uno o due metri quadri.",
+          "zone_ha": "Proposta in base a Disgelo, al nome della stanza o al suo termometro. Cambiala se serve."
+        },
+        "description": "Disgelo ha già fornito il termometro e le finestre di questa stanza (numero di finestre: {fenetres}). Mancano due informazioni.",
+        "title": "{piece} ({rang} di {total})"
+      },
+      "redoux": {
+        "data": {
+          "pieces": "Stanze da importare"
+        },
+        "data_description": {
+          "pieces": "Deseleziona tutto se preferisci descrivere tu le stanze più tardi."
+        },
+        "description": "Disgelo è installato e conosce già le tue stanze, le finestre e le tapparelle. Puoi importarle qui. In Disgelo non cambia nulla.",
+        "title": "Importa le stanze da Disgelo"
+      },
+      "user": {
+        "data": {
+          "meteo": "Meteo",
+          "nuages": "Sensore di nuvolosità",
+          "thermometre": "Termometro esterno",
+          "climatiseurs": "Climatizzatori",
+          "limite": "Temperatura massima",
+          "panneau": "Aggiungi una pagina nella barra laterale"
+        },
+        "data_description": {
+          "meteo": "Deve fornire previsioni ora per ora. L'integrazione lo verifica quando confermi.",
+          "nuages": "Facoltativo. Un sensore in percentuale: 0 per cielo sereno, 100 per cielo coperto.",
+          "thermometre": "Facoltativo. Meglio all'ombra. Se manca, bastano le previsioni.",
+          "climatiseurs": "Facoltativo. Quando uno di essi raffredda, e nelle 12 ore successive, l'integrazione non consiglia di aprire le finestre.",
+          "limite": "La stessa per tutta la casa. Potrai cambiarla in qualsiasi momento.",
+          "panneau": "Tutta la casa in una schermata."
+        },
+        "description": "L'integrazione prevede la temperatura di ogni stanza per i prossimi due giorni. Se una stanza rischia di diventare troppo calda, chiude le tapparelle necessarie prima che arrivi il sole. Altrimenti lascia entrare la luce.\n\nParte in simulazione: nessuna tapparella si muove finché non lo decidi tu.\n\nTende da sole, frangisole e tutto ciò che teme il vento non sono supportati.",
+        "title": "La casa"
+      },
+      "notifications": {
+        "title": "Notifiche",
+        "description": "Puoi ricevere:\n\n- **la previsione della sera**: a che ora aprire e a che ora richiudere, in anticipo;\n- **una notifica al momento giusto**, per aprire e poi per richiudere.\n\nUna notifica **standard** arriva come le altre. Una notifica **urgente** compare anche in modalità Full immersion.",
+        "data": {
+          "notification": "Telefono da avvisare",
+          "message_creneau": "Previsione della sera",
+          "heure_annonce": "Ora della previsione",
+          "alerte_ouvrir": "Notifica per aprire le finestre",
+          "alerte_fermer": "Notifica per richiudere le finestre",
+          "calme": "Disattiva le notifiche standard in certe ore",
+          "discret": "In quelle ore, invia le urgenti come standard",
+          "sourdine": "Disattiva le notifiche urgenti in certe ore"
+        },
+        "data_description": {
+          "notification": "Se non scegli un telefono, i messaggi compaiono solo in Home Assistant.",
+          "message_creneau": "Esempio: «Stanotte: apri le finestre all'1:15, richiudile alle 8:30.» Viene inviata solo se arieggiare è utile.",
+          "heure_annonce": "Tra le 17:00 e le 23:00. Se bisogna aprire prima di quell'ora, arriva 30 minuti prima dell'apertura.",
+          "alerte_ouvrir": "Inviata quando fuori fa davvero più fresco.",
+          "alerte_fermer": "Inviata 30 minuti prima dell'ora di richiudere. Scompare dopo 2 ore.",
+          "calme": "Per esempio di notte. La previsione della sera viene sempre inviata.",
+          "discret": "Quando le urgenti sono disattivate, ricevi comunque un avviso, ma senza urgenza.",
+          "sourdine": "Per esempio di notte."
+        }
+      },
+      "plages": {
+        "title": "Scegli gli orari",
+        "description": "Potrai cambiarli in qualsiasi momento nella pagina «Frescura».",
+        "data": {
+          "calme_debut": "Standard disattivate dalle",
+          "calme_fin": "Standard disattivate fino alle",
+          "sourdine_debut": "Urgenti disattivate dalle",
+          "sourdine_fin": "Urgenti disattivate fino alle",
+          "jour": "Aggiungi una seconda fascia oraria"
+        },
+        "data_description": {
+          "jour": "Per disattivare le urgenti anche di giorno, per esempio durante il lavoro."
+        }
+      },
+      "plage_jour": {
+        "title": "La seconda fascia oraria",
+        "data": {
+          "jour_debut": "Urgenti disattivate anche dalle",
+          "jour_fin": "Urgenti disattivate fino alle"
+        }
+      },
+      "avertissement": {
+        "title": "Disgelo è già installato",
+        "description": "Disgelo contiene già la protezione dal caldo e i consigli per arieggiare. **Non usarli entrambi per la stessa casa.**\n\nIn Disgelo:\n\n1. Apri **Disgelo** nella barra laterale, poi **Impostazioni**.\n2. In **Funzioni**, attiva **Tapparelle**.\n3. In **Tapparelle**, attiva **Protezione solare**.\n\nContinua qui solo se Disgelo non gestisce il tuo riscaldamento.",
+        "menu_options": {
+          "utiliser_redoux": "Usa Disgelo",
+          "continuer": "Continua comunque"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "piece": {
+      "abort": {
+        "reconfigure_successful": "Salvato."
+      },
+      "entry_type": "Stanza",
+      "error": {
+        "nom_pris": "Un'altra stanza ha già questo nome.",
+        "nom_vide": "Dai un nome alla stanza.",
+        "obstacle_invalide": "Il valore di «Sole nascosto al di sotto di» deve essere inferiore a quello di «Sole nascosto al di sopra di».",
+        "orientation_invalide": "Scegli una direzione, oppure digita un numero di gradi tra 0 e 360.",
+        "volet_pris": "Questa tapparella è già usata in un'altra stanza."
+      },
+      "initiate_flow": {
+        "reconfigure": "Modifica la stanza",
+        "user": "Aggiungi una stanza"
+      },
+      "step": {
+        "fenetre": {
+          "data": {
+            "autre": "Aggiungi poi un'altra finestra",
+            "emplacement": "Posizione",
+            "orientation": "Orientamento",
+            "piloter": "Comanda questa tapparella",
+            "supprimer": "Elimina questa finestra",
+            "surface_vitree": "Superficie vetrata",
+            "volet": "Tapparella"
+          },
+          "data_description": {
+            "autre": "Spunta se la stanza ha una finestra su un'altra parete, o con un'altra tapparella.",
+            "emplacement": "In estate una finestra da tetto riceve molto più sole.",
+            "orientation": "La direzione verso cui guardi stando di fronte alla finestra, dall'interno. Puoi anche digitare i gradi: 0 per il nord, 90 per l'est, 180 per il sud, 270 per l'ovest.",
+            "piloter": "Senza la spunta, l'integrazione non comanda mai questa tapparella: tiene solo conto della sua posizione.",
+            "supprimer": "La finestra viene eliminata quando confermi.",
+            "surface_vitree": "Larghezza per altezza del vetro, senza il telaio. Somma i vetri della stessa parete che condividono la stessa tapparella.",
+            "volet": "Lascia vuoto se questa finestra non ha una tapparella: il sole che entra conta comunque. Tende da sole, porte e garage non sono proposti. Non scegliere nulla che tema il vento."
+          },
+          "description": "Finestre già descritte in questa stanza: {nombre}. Una tapparella che copre più finestre può essere scelta più volte.",
+          "sections": {
+            "obstacle": {
+              "data": {
+                "hauteur_max": "Sole nascosto al di sopra di",
+                "hauteur_min": "Sole nascosto al di sotto di"
+              },
+              "data_description": {
+                "hauteur_max": "Per un balcone o una sporgenza del tetto: altezza del sole, in gradi, a partire dalla quale il vetro è all'ombra.",
+                "hauteur_min": "Per una casa o degli alberi di fronte: altezza del sole, in gradi, a partire dalla quale passa sopra. 0 è l'orizzonte, 90 è la verticale."
+              },
+              "description": "Facoltativo: lascia vuoto se nulla nasconde il sole.",
+              "name": "Ostacolo davanti alla finestra"
+            }
+          },
+          "title": "{piece}: una finestra"
+        },
+        "fenetre_choix": {
+          "data": {
+            "fenetre": "Finestra"
+          },
+          "description": "Ogni riga indica la superficie vetrata, l'orientamento in gradi e la tapparella.",
+          "title": "Quale finestra?"
+        },
+        "piece": {
+          "data": {
+            "inertie": "Inerzia termica",
+            "nom": "Nome della stanza",
+            "surface": "Superficie della stanza",
+            "thermometre": "Termometro",
+            "zone_ha": "Area di Home Assistant"
+          },
+          "data_description": {
+            "inertie": "Leggera: struttura in legno, sottotetto. Media: muri con isolamento interno, pavimento in piastrelle. Pesante: muri in pietra, mattoni o cemento senza isolante sul lato interno, massetto spesso. Nel dubbio: media. Poi l'integrazione si corregge con le tue misure.",
+            "nom": "Per esempio: Soggiorno.",
+            "surface": "La superficie del pavimento. Basta una precisione di uno o due metri quadri.",
+            "thermometre": "Consigliato. Se manca, la temperatura viene stimata in base alle altre stanze o al meteo, e l'integrazione non impara nulla su questa stanza.",
+            "zone_ha": "L'area di Home Assistant in cui mettere questa stanza. Se lasci vuoto quando la aggiungi, viene usata l'area con lo stesso nome o, se non esiste, quella del termometro. Potrai cambiarla dopo."
+          },
+          "title": "La stanza"
+        },
+        "reconfigure": {
+          "menu_options": {
+            "fenetre": "Aggiungi una finestra",
+            "fenetre_choix": "Modifica o elimina una finestra",
+            "piece": "Modifica la stanza"
+          },
+          "title": "Cosa vuoi cambiare?"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "aerer": {
+        "name": "Arieggiare",
+        "state": {
+          "off": "Inutile",
+          "on": "Apri le finestre"
+        }
+      },
+      "moment_aerer": {
+        "name": "È il momento di arieggiare",
+        "state": {
+          "off": "No",
+          "on": "Sì"
+        },
+        "state_attributes": {
+          "gain": {
+            "name": "Raffrescamento previsto (°C)"
+          },
+          "piece": {
+            "name": "Stanza che si rinfresca di più"
+          },
+          "minimum_dehors": {
+            "name": "Minima all'esterno (°C)"
+          },
+          "par_piece": {
+            "name": "Dettaglio per stanza"
+          },
+          "intemperie": {
+            "name": "Pioggia, temporale o vento"
+          },
+          "explication": {
+            "name": "Spiegazione"
+          }
+        }
+      }
+    },
+    "number": {
+      "limite": {
+        "name": "Temperatura massima"
+      },
+      "soir_apres": {
+        "name": "Minuti tra il tramonto e la chiusura della sera"
+      }
+    },
+    "select": {
+      "priorite": {
+        "name": "Priorità",
+        "state": {
+          "equilibre": "Equilibrio",
+          "fraicheur": "Fresco",
+          "lumiere": "Luce"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Notifica per aprire le finestre",
+        "state": {
+          "non": "Disattivata",
+          "normale": "Standard",
+          "urgente": "Urgente"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Notifica per richiudere le finestre",
+        "state": {
+          "non": "Disattivata",
+          "normale": "Standard",
+          "urgente": "Urgente"
+        }
+      }
+    },
+    "sensor": {
+      "etat": {
+        "name": "Stato",
+        "state": {
+          "reel": "Reale",
+          "simulation": "Simulazione"
+        },
+        "state_attributes": {
+          "sans_commande": {
+            "name": "Perché non viene comandato nulla"
+          },
+          "volets": {
+            "name": "Tapparelle"
+          },
+          "derniere_decision": {
+            "name": "Ultima decisione"
+          }
+        }
+      },
+      "maximum_prevu": {
+        "name": "Massima prevista",
+        "state_attributes": {
+          "avec_protection": {
+            "name": "Con protezione"
+          },
+          "raison": {
+            "name": "Motivo"
+          },
+          "sans_protection": {
+            "name": "Senza protezione"
+          },
+          "volets_a_fermer": {
+            "name": "Tapparelle da chiudere"
+          },
+          "actuelle": {
+            "name": "Temperatura attuale"
+          },
+          "volets": {
+            "name": "Tapparelle"
+          }
+        }
+      },
+      "aerer_debut": {
+        "name": "Arieggiare: inizio",
+        "state_attributes": {
+          "gain": {
+            "name": "Raffrescamento previsto (°C)"
+          },
+          "piece": {
+            "name": "Stanza che si rinfresca di più"
+          },
+          "minimum_dehors": {
+            "name": "Minima all'esterno (°C)"
+          },
+          "par_piece": {
+            "name": "Dettaglio per stanza"
+          },
+          "intemperie": {
+            "name": "Pioggia, temporale o vento"
+          },
+          "explication": {
+            "name": "Spiegazione"
+          }
+        }
+      },
+      "aerer_fin": {
+        "name": "Arieggiare: fine",
+        "state_attributes": {
+          "gain": {
+            "name": "Raffrescamento previsto (°C)"
+          },
+          "piece": {
+            "name": "Stanza che si rinfresca di più"
+          },
+          "minimum_dehors": {
+            "name": "Minima all'esterno (°C)"
+          },
+          "par_piece": {
+            "name": "Dettaglio per stanza"
+          },
+          "intemperie": {
+            "name": "Pioggia, temporale o vento"
+          },
+          "explication": {
+            "name": "Spiegazione"
+          }
+        }
+      }
+    },
+    "switch": {
+      "aeration": {
+        "name": "Consigli per arieggiare"
+      },
+      "anticiper": {
+        "name": "Anticipa il grande caldo"
+      },
+      "isolation": {
+        "name": "Isolamento notturno"
+      },
+      "pilotage_reel": {
+        "name": "Modalità reale"
+      },
+      "protection": {
+        "name": "Protezione solare"
+      },
+      "message_creneau": {
+        "name": "Previsione della sera"
+      },
+      "calme": {
+        "name": "Notifiche standard a qualsiasi ora"
+      },
+      "discret": {
+        "name": "In quelle ore, invia le urgenti come standard"
+      },
+      "sourdine": {
+        "name": "Notifiche urgenti a qualsiasi ora"
+      },
+      "jour": {
+        "name": "La seconda fascia oraria"
+      },
+      "matin": {
+        "name": "Apertura del mattino"
+      },
+      "soir": {
+        "name": "Chiusura della sera"
+      },
+      "absent": {
+        "name": "Sono assente"
+      },
+      "refermer": {
+        "name": "Richiudi una volta al mattino se c'è troppo sole"
+      },
+      "soir_avant": {
+        "name": "Chiusura della sera prima del tramonto"
+      },
+      "soir_vide": {
+        "name": "Chiusura della sera solo se nessuno è passato"
+      },
+      "absent_date": {
+        "name": "Termina l'assenza in una data scelta"
+      }
+    },
+    "time": {
+      "ouverture": {
+        "name": "Apertura non prima delle"
+      },
+      "heure_annonce": {
+        "name": "Ora della previsione"
+      },
+      "calme_debut": {
+        "name": "Standard disattivate dalle"
+      },
+      "calme_fin": {
+        "name": "Standard disattivate fino alle"
+      },
+      "sourdine_debut": {
+        "name": "Urgenti disattivate dalle"
+      },
+      "sourdine_fin": {
+        "name": "Urgenti disattivate fino alle"
+      },
+      "jour_debut": {
+        "name": "Urgenti disattivate anche dalle"
+      },
+      "jour_fin": {
+        "name": "Urgenti disattivate fino alle"
+      },
+      "ouverture_chambres": {
+        "name": "Apertura delle camere non prima delle"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "name": "Rientro dall'assenza"
+      }
+    }
+  },
+  "exceptions": {
+    "autre_pilote": {
+      "message": "Un altro sistema comanda già le tapparelle in modalità reale. Mettilo prima in simulazione, poi attiva questo interruttore."
+    },
+    "heure_annonce": {
+      "message": "La previsione parte tra le 17:00 e le 23:00. Scegli un orario in questo intervallo."
+    },
+    "retour_passe": {
+      "message": "Questa data è già passata. Scegli un momento futuro; se è per oggi, cambia prima l'ora."
+    }
+  },
+  "issues": {
+    "autre_pilote": {
+      "description": "Un altro sistema ha iniziato a comandare le tapparelle in modalità reale. Per evitare comandi contrastanti, questa integrazione è tornata in simulazione. Metti l'altro sistema in simulazione, oppure spegni qui l'interruttore «Modalità reale».",
+      "title": "Due sistemi vogliono comandare le tapparelle"
+    },
+    "meteo_absente": {
+      "description": "Da più di tre ore non arrivano previsioni ora per ora. Senza previsioni, non verrà chiusa nessun'altra tapparella. Controlla se il tuo servizio meteo compare in Home Assistant, oppure scegline un altro con il pulsante «Configura» dell'integrazione.",
+      "title": "Le previsioni meteo non arrivano più"
+    },
+    "volet_sans_reponse": {
+      "description": "La tapparella «{volet}» non si è mossa dopo due comandi. Per oggi l'integrazione non riprova più. Prova a comandarla da Home Assistant: se non risponde, controlla l'alimentazione e il collegamento radio. Questo messaggio scompare appena la tapparella si muove.",
+      "title": "Una tapparella non risponde: {volet}"
+    }
+  },
+  "options": {
+    "error": {
+      "meteo_muette": "Questo servizio meteo non ha risposto. Attendi qualche minuto e conferma di nuovo, oppure scegline un altro.",
+      "meteo_sans_heures": "Questo servizio meteo non fornisce previsioni ora per ora. Scegline un altro.",
+      "meteo_trop_courte": "Questo servizio meteo fornisce meno di diciotto ore di previsioni. Scegline un altro.",
+      "nuages_illisibles": "Questo sensore non fornisce un numero in questo momento. Scegline un altro, oppure lascia il campo vuoto.",
+      "heure_annonce": "Scegli un orario tra le 17:00 e le 23:00.",
+      "zones_doubles": "Una tapparella non può essere sia nella zona giorno sia nella zona notte."
+    },
+    "step": {
+      "init": {
+        "title": "Cosa vuoi cambiare?",
+        "menu_options": {
+          "maison": "La casa",
+          "volets": "Zone delle tapparelle e assenza",
+          "notifications": "Notifiche"
+        }
+      },
+      "maison": {
+        "data": {
+          "meteo": "Meteo",
+          "nuages": "Sensore di nuvolosità",
+          "thermometre": "Termometro esterno",
+          "climatiseurs": "Climatizzatori",
+          "limite": "Temperatura massima",
+          "panneau": "Aggiungi una pagina nella barra laterale"
+        },
+        "data_description": {
+          "meteo": "Deve fornire previsioni ora per ora. L'integrazione lo verifica quando confermi.",
+          "nuages": "Facoltativo. Un sensore in percentuale: 0 per cielo sereno, 100 per cielo coperto.",
+          "thermometre": "Facoltativo. Meglio all'ombra. Se manca, bastano le previsioni.",
+          "climatiseurs": "Facoltativo. Quando uno di essi raffredda, e nelle 12 ore successive, l'integrazione non consiglia di aprire le finestre.",
+          "limite": "La stessa per tutta la casa. Potrai cambiarla in qualsiasi momento.",
+          "panneau": "Tutta la casa in una schermata."
+        },
+        "description": "Le stanze e le finestre si modificano dalla pagina dell'integrazione, sulla riga di ciascuna stanza.",
+        "title": "La casa"
+      },
+      "notifications": {
+        "title": "Notifiche",
+        "description": "Puoi ricevere:\n\n- **la previsione della sera**: a che ora aprire e a che ora richiudere, in anticipo;\n- **una notifica al momento giusto**, per aprire e poi per richiudere.\n\nUna notifica **standard** arriva come le altre. Una notifica **urgente** compare anche in modalità Full immersion.",
+        "data": {
+          "notification": "Telefono da avvisare",
+          "message_creneau": "Previsione della sera",
+          "heure_annonce": "Ora della previsione",
+          "alerte_ouvrir": "Notifica per aprire le finestre",
+          "alerte_fermer": "Notifica per richiudere le finestre",
+          "calme": "Disattiva le notifiche standard in certe ore",
+          "discret": "In quelle ore, invia le urgenti come standard",
+          "sourdine": "Disattiva le notifiche urgenti in certe ore"
+        },
+        "data_description": {
+          "notification": "Se non scegli un telefono, i messaggi compaiono solo in Home Assistant.",
+          "message_creneau": "Esempio: «Stanotte: apri le finestre all'1:15, richiudile alle 8:30.» Viene inviata solo se arieggiare è utile.",
+          "heure_annonce": "Tra le 17:00 e le 23:00. Se bisogna aprire prima di quell'ora, arriva 30 minuti prima dell'apertura.",
+          "alerte_ouvrir": "Inviata quando fuori fa davvero più fresco.",
+          "alerte_fermer": "Inviata 30 minuti prima dell'ora di richiudere. Scompare dopo 2 ore.",
+          "calme": "Per esempio di notte. La previsione della sera viene sempre inviata.",
+          "discret": "Quando le urgenti sono disattivate, ricevi comunque un avviso, ma senza urgenza.",
+          "sourdine": "Per esempio di notte."
+        }
+      },
+      "plages": {
+        "title": "Scegli gli orari",
+        "description": "Potrai cambiarli in qualsiasi momento nella pagina «Frescura».",
+        "data": {
+          "calme_debut": "Standard disattivate dalle",
+          "calme_fin": "Standard disattivate fino alle",
+          "sourdine_debut": "Urgenti disattivate dalle",
+          "sourdine_fin": "Urgenti disattivate fino alle",
+          "jour": "Aggiungi una seconda fascia oraria"
+        },
+        "data_description": {
+          "jour": "Per disattivare le urgenti anche di giorno, per esempio durante il lavoro."
+        }
+      },
+      "plage_jour": {
+        "title": "La seconda fascia oraria",
+        "data": {
+          "jour_debut": "Urgenti disattivate anche dalle",
+          "jour_fin": "Urgenti disattivate fino alle"
+        }
+      },
+      "volets": {
+        "title": "Zone delle tapparelle e assenza",
+        "description": "Una tapparella fuori dalle zone giorno e notte non viene né aperta al mattino né chiusa la sera. Le funzioni si attivano nella pagina Impostazioni.",
+        "data": {
+          "zone_vie": "Zona giorno",
+          "zone_chambres": "Zona notte",
+          "zone_absent": "Zona assenza",
+          "personnes": "Persone da seguire"
+        },
+        "data_description": {
+          "zone_vie": "Aperte al mattino all'ora della zona giorno, chiuse la sera.",
+          "zone_chambres": "Aperte al mattino a un orario separato, chiuse la sera.",
+          "zone_absent": "Vengono chiuse durante un'assenza e non si riaprono. Le altre continuano come al solito.",
+          "personnes": "Se nessuna di loro è in casa da 30 minuti, risulti assente. Se lasci vuoto, conta solo l'interruttore «Sono assente»."
+        }
+      }
+    }
+  },
+  "selector": {
+    "emplacement": {
+      "options": {
+        "facade": "In facciata",
+        "toit": "Sul tetto"
+      }
+    },
+    "inertie": {
+      "options": {
+        "legere": "Leggera",
+        "lourde": "Pesante",
+        "moyenne": "Media"
+      }
+    },
+    "orientation": {
+      "options": {
+        "e": "Est",
+        "n": "Nord",
+        "ne": "Nord-est",
+        "no": "Nord-ovest",
+        "o": "Ovest",
+        "s": "Sud",
+        "se": "Sud-est",
+        "so": "Sud-ovest"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Disattivata",
+        "normale": "Standard",
+        "urgente": "Urgente"
+      }
+    }
+  }
+}

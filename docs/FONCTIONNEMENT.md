@@ -35,6 +35,10 @@ Si la température extérieure prévue est inférieure à 12 °C en moyenne sur 
 
 Cette règle ne connaît pas d'exception. Une pièce très vitrée peut donc dépasser sa limite un jour froid et ensoleillé. Ouvrez une fenêtre quelques minutes ou fermez le volet vous-même : votre geste est respecté.
 
+## Quand une forte chaleur est annoncée
+
+La protection vise 1 °C de moins si, d'ici trois jours, la météo prévoit une journée à 30 °C, ou deux à 25 °C suivies de nuits à 16 °C ou plus. Avec la priorité **Fraîcheur**, c'est déjà le cas : rien ne change.
+
 ## Quand un volet bouge
 
 L'intégration recalcule toutes les 5 minutes et à chaque mouvement d'un volet.
@@ -43,12 +47,12 @@ L'intégration recalcule toutes les 5 minutes et à chaque mouvement d'un volet.
 |---|---|
 | Le plan demande la fermeture | Fermeture 30 minutes avant l'arrivée du soleil |
 | Le soleil a quitté la fenêtre | Réouverture |
-| La fermeture n'est plus nécessaire alors que le soleil est encore là | Réouverture après 60 minutes sans changement d'avis, s'il reste au moins 60 minutes de soleil |
+| La fermeture n'est plus nécessaire alors que le soleil est encore là | Réouverture si le calcul le confirme pendant 60 minutes, et s'il reste au moins 60 minutes de soleil |
 | Le soleil est couché | Aucune réouverture avant le matin, à l'heure **Ouverture au plus tôt** |
 | Vous touchez un volet | Il est laissé tranquille 2 heures |
 | Vous rouvrez un volet qui protégeait la pièce | Il reste ouvert jusqu'à la fin de ce passage du soleil |
 
-L'intégration ne rouvre que les volets qu'elle a fermés. Si vous ou un autre système en refermez un, il reste fermé.
+Sans l'ouverture du matin, l'intégration ne rouvre que les volets qu'elle a fermés. Si vous ou un autre système en refermez un, il reste fermé.
 
 Pour ménager les moteurs, un volet attend 20 minutes entre deux mouvements et bouge au plus 6 fois par jour sur ordre de l'intégration.
 
@@ -111,6 +115,20 @@ Une maison lourde peut être aérée plusieurs nuits à l'avance. Une maison lé
 
 La pluie, l'orage et le vent fort annoncés sont signalés. Le bruit et le risque d'intrusion restent à votre appréciation.
 
+## Matin, soir et absence
+
+Fonctions facultatives. Matin et soir : zones vie et chambres. L'absence passe avant le reste, puis vos gestes sont respectés 2 heures.
+
+| Fonction | Règle |
+|---|---|
+| Matin | Une fois par jour, dans les 2 heures qui suivent l'heure réglée, soleil levé. Pas si vous avez bougé ce volet depuis 4 h du matin |
+| Soir | Une fois par jour, dans les 2 heures qui suivent l'heure de fermeture. Un volet fermé pour le soir n'est pas rouvert avant le lendemain |
+| Absence | Les volets de la zone absent se ferment. Au retour, ceux qu'elle a fermés se rouvrent, de jour et après l'heure réglée |
+
+Un volet commandé par Home Assistant ne compte pas comme un passage.
+
+Une personne à la position inconnue compte comme présente.
+
 ## L'isolation de nuit
 
 Cette fonction est éteinte au départ. Quand la moyenne prévue est inférieure à 12 °C, elle ferme les volets 30 minutes après le coucher du soleil pour garder la chaleur. Elle les rouvre au lever, au plus tôt à l'heure que vous avez réglée. Elle ne rouvre que ce qu'elle a fermé.
@@ -119,11 +137,11 @@ Cette fonction est éteinte au départ. Quand la moyenne prévue est inférieure
 
 Les deux intégrations se préviennent de leurs ordres. Un mouvement commandé par l'une n'est jamais pris par l'autre pour un geste de vous.
 
-Quand **Pilotage réel** est allumé ici, Redoux ne protège plus ces volets du soleil. Il continue de gérer le matin, le soir et les absences.
+Quand **Pilotage réel** est allumé ici, Redoux ne protège plus ces volets du soleil. Redoux gère le matin, le soir et les absences : n'allumez pas ces fonctions ici.
 
 ## Ce qui est hors de son périmètre
 
 - Les stores bannes, les brise-soleil et tout ce qui craint le vent.
 - Les positions intermédiaires : un volet à moitié fermé offre une prise au vent.
-- L'ouverture du matin, la fermeture du soir et les scénarios de la vie courante.
+- Les scénarios de la vie courante : réveil, cinéma, départ en vacances programmé.
 - La commande de la climatisation et des ventilateurs.

@@ -3,7 +3,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.util import dt as dt_util
 
-from . import aeration
+from . import aeration, langues
 from .const import DOMAIN, TITRE
 
 
@@ -11,12 +11,20 @@ class EntiteMaison(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
+    def __init_subclass__(cls, **details):
+        """Les attributs, écrits en français, sont publiés dans la langue de Home Assistant."""
+        super().__init_subclass__(**details)
+        attributs = cls.__dict__.get("extra_state_attributes")
+        if isinstance(attributs, property):
+            cls.extra_state_attributes = property(lambda self: self.traduire.tout(attributs.fget(self)))
+
     def __init__(self, coordinateur, cle):
         self.coordinateur = coordinateur
+        self.traduire = langues.de(coordinateur.hass, DOMAIN)
         identifiant = coordinateur.entry.entry_id
         self._attr_translation_key = cle
         self._attr_unique_id = "%s_%s" % (identifiant, cle)
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, identifiant)}, name=TITRE, entry_type=DeviceEntryType.SERVICE)
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, identifiant)}, name=self.traduire(TITRE), entry_type=DeviceEntryType.SERVICE)
 
     async def async_added_to_hass(self):
         self.async_on_remove(self.coordinateur.abonner(self.async_write_ha_state))

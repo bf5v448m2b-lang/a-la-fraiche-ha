@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 300" width="360" height="300" role="img" font-family="sans-serif">
+<title>What you receive by time of day</title>
+<desc>Default settings, over 24 hours. A standard notification is sent from 7:00 to 23:00 and off from 23:00 to 7:00. An urgent notification is sent as urgent from 7:00 to 23:00 and as standard from 23:00 to 7:00. The evening forecast is always sent.</desc>
+<style>
+.fond{fill:#F7F7F5}.carte{fill:#FFFFFF;stroke:#8A8A8A}.t{fill:#222222}.d{fill:#555555}.axe{stroke:#8A8A8A}.bleu{fill:#1D6FB8}.tb{fill:#1D6FB8}.orange{fill:#C2410C}.to{fill:#C2410C}.pale{fill:#CFE6F7}.chaud{fill:#FBE3CF}.gris{fill:#DDDDDD}.blanc{fill:#FFFFFF}
+@media (prefers-color-scheme:dark){.fond{fill:#1F2226}.carte{fill:#2A2E33;stroke:#8F959C}.t{fill:#F1F1F1}.d{fill:#C4C8CC}.axe{stroke:#8F959C}.bleu{fill:#7CBCF2}.tb{fill:#7CBCF2}.orange{fill:#FF9A62}.to{fill:#FF9A62}.pale{fill:#35536B}.chaud{fill:#5E4030}.gris{fill:#4A4F55}.blanc{fill:#1F2226}}
+</style>
+<rect class="fond" width="360" height="300" rx="14"/>
+<text x="180" y="30" font-size="17" text-anchor="middle" class="t" font-weight="bold">By time (default settings)</text>
+<text x="24" y="64" font-size="14" text-anchor="start" class="t" font-weight="bold">Standard notification</text>
+<rect class="gris" x="24" y="74" width="91" height="34" rx="0"/>
+<rect class="pale" x="115" y="74" width="208" height="34" rx="0"/>
+<rect class="gris" x="323" y="74" width="13" height="34" rx="0"/>
+<text x="69.5" y="96" font-size="12" text-anchor="middle" class="t">off</text>
+<text x="219" y="96" font-size="13" text-anchor="middle" class="t" font-weight="bold">sent</text>
+<text x="24" y="144" font-size="14" text-anchor="start" class="t" font-weight="bold">Urgent notification</text>
+<rect class="pale" x="24" y="154" width="91" height="34" rx="0"/>
+<rect class="chaud" x="115" y="154" width="208" height="34" rx="0"/>
+<rect class="pale" x="323" y="154" width="13" height="34" rx="0"/>
+<text x="69.5" y="176" font-size="12" text-anchor="middle" class="t">standard</text>
+<text x="219" y="176" font-size="13" text-anchor="middle" class="t" font-weight="bold">urgent</text>
+<path class="axe" d="M24 188V198" fill="none" stroke-width="2"/>
+<text x="24" y="214" font-size="12" text-anchor="middle" class="t">0:00</text>
+<path class="axe" d="M115 188V198" fill="none" stroke-width="2"/>
+<text x="115" y="214" font-size="12" text-anchor="middle" class="t">7:00</text>
+<path class="axe" d="M323 188V198" fill="none" stroke-width="2"/>
+<text x="323" y="214" font-size="12" text-anchor="middle" class="t">23:00</text>
+<text x="24" y="246" font-size="13" text-anchor="start" class="t">The evening forecast is always sent.</text>
+<text x="24" y="268" font-size="13" text-anchor="start" class="t">The “+” button adds a second range</text>
+<text x="24" y="286" font-size="13" text-anchor="start" class="t">for urgent ones.</text>
+</svg>

@@ -2,13 +2,14 @@
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from . import maison, pieces_ha, tableau
+from . import langues, maison, pieces_ha, tableau
 from .const import CLE_REGLAGES, DOMAIN, PLATEFORMES, TITRE, VERSION_MEMOIRE
 from .coordinateur import Coordinateur
 
 
 async def async_migrate_entry(hass, entry):
-    """1.2 : une seule température à ne pas dépasser, la plus basse des anciennes. 1.3 : une alerte se choisit en une fois."""
+    """1.2 : une seule température à ne pas dépasser, la plus basse des anciennes. 1.3 : une alerte se choisit en une fois.
+    1.4 : le remplacement des urgentes par des standards n'a plus ses propres heures."""
     if entry.version > 1:
         return False
     if entry.minor_version < 2:
@@ -31,14 +32,24 @@ async def async_migrate_entry(hass, entry):
             if ancienne:
                 er.async_get(hass).async_remove(ancienne)
         hass.config_entries.async_update_entry(entry, options=dict(entry.options, **{CLE_REGLAGES: reglages}), minor_version=3)
+    if entry.minor_version < 4:
+        hass.config_entries.async_update_entry(entry, options=dict(entry.options, **{
+            CLE_REGLAGES: maison.reunir_plages(entry.options.get(CLE_REGLAGES) or {})}), minor_version=4)
+    if entry.minor_version < 5:                      # les deux heures du remplacement n'existent plus
+        hass.config_entries.async_update_entry(entry, minor_version=5)
+        for bord in ("debut", "fin"):
+            ancienne = er.async_get(hass).async_get_entity_id("time", DOMAIN, "%s_discret_%s" % (entry.entry_id, bord))
+            if ancienne:
+                er.async_get(hass).async_remove(ancienne)
     return True
 
 
 async def async_setup_entry(hass, entry):
+    traduire = await langues.preparer(hass, DOMAIN)
     coordinateur = entry.runtime_data = Coordinateur(hass, entry)
     # L'appareil « maison » d'abord : ceux des pièces s'y rattachent.
     coordinateur.appareil = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}, name=TITRE,
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}, name=traduire(TITRE),
         entry_type=dr.DeviceEntryType.SERVICE).id
     a_ranger = pieces_ha.nouvelles(hass, entry)
     entry.async_on_unload(coordinateur.async_arreter)

@@ -1,0 +1,616 @@
+{
+  "title": "In de koelte",
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Deze integratie is al geïnstalleerd.",
+      "utiliser_redoux": "Er is niets geïnstalleerd. De bescherming tegen hitte stel je in bij Dooi, op de pagina Rolluiken."
+    },
+    "create_entry": {
+      "default": "Klaar. Alles staat nog in simulatie: er beweegt geen rolluik. Voeg je kamers en ramen toe met “Kamer toevoegen”. Ben je tevreden met de beslissingen, zet dan “Echt aansturen” aan.",
+      "reprise": "Klaar. Alles staat nog in simulatie: er beweegt geen rolluik. Je kamers zijn overgenomen uit Dooi; controleer de ramen. Ben je tevreden met de beslissingen, zet dan “Echt aansturen” aan."
+    },
+    "error": {
+      "meteo_muette": "Deze weerdienst reageerde niet. Wacht een paar minuten en bevestig opnieuw, of kies een andere.",
+      "meteo_sans_heures": "Deze weerdienst geeft geen voorspellingen per uur. Kies een andere.",
+      "meteo_trop_courte": "Deze weerdienst kijkt minder dan 18 uur vooruit. Kies een andere.",
+      "nuages_illisibles": "Deze sensor geeft nu geen getal. Kies een andere, of laat het veld leeg.",
+      "heure_annonce": "Kies een tijd tussen 17:00 en 23:00."
+    },
+    "step": {
+      "piece_redoux": {
+        "data": {
+          "inertie": "Bouwwijze",
+          "surface": "Vloeroppervlak",
+          "zone_ha": "Ruimte in Home Assistant"
+        },
+        "data_description": {
+          "inertie": "Licht: houtskeletbouw, zolderkamers. Gemiddeld: muren met isolatie aan de binnenkant, tegelvloer. Zwaar: muren van natuursteen, baksteen of beton zonder isolatie aan de binnenkant, dikke betonvloer. Twijfel je? Kies gemiddeld. De integratie past dit daarna aan op basis van je metingen.",
+          "surface": "Het oppervlak van de kamer, op een of twee vierkante meter nauwkeurig.",
+          "zone_ha": "Voorgesteld op basis van Dooi, de naam van de kamer of de thermometer. Pas dit zo nodig aan."
+        },
+        "description": "Dooi heeft de thermometer en de ramen van deze kamer al doorgegeven (aantal ramen: {fenetres}). Er ontbreken nog twee gegevens.",
+        "title": "{piece} ({rang} van {total})"
+      },
+      "redoux": {
+        "data": {
+          "pieces": "Over te nemen kamers"
+        },
+        "data_description": {
+          "pieces": "Vink alles uit om je kamers later zelf te beschrijven."
+        },
+        "description": "Dooi is geïnstalleerd en kent je kamers, ramen en rolluiken al. Je kunt ze hier overnemen. In Dooi verandert er niets.",
+        "title": "Kamers uit Dooi overnemen"
+      },
+      "user": {
+        "data": {
+          "meteo": "Weerdienst",
+          "nuages": "Bewolkingssensor",
+          "thermometre": "Buitenthermometer",
+          "climatiseurs": "Airco's",
+          "limite": "Maximumtemperatuur",
+          "panneau": "Pagina toevoegen aan de zijbalk"
+        },
+        "data_description": {
+          "meteo": "Deze moet voorspellingen per uur geven. De integratie test dat als je bevestigt.",
+          "nuages": "Optioneel. Een sensor in procenten: 0 voor een heldere hemel, 100 voor een volledig bewolkte hemel.",
+          "thermometre": "Optioneel. Hang hem liefst in de schaduw. Heb je er geen, dan zijn de voorspellingen genoeg.",
+          "climatiseurs": "Optioneel. Zolang een van je airco's koelt, en de 12 uur daarna, krijg je geen advies om de ramen te openen.",
+          "limite": "Dezelfde voor het hele huis. Je kunt hem altijd wijzigen.",
+          "panneau": "Het hele huis op één scherm."
+        },
+        "description": "De integratie voorspelt de temperatuur van elke kamer twee dagen vooruit. Dreigt een kamer te warm te worden, dan sluit ze de nodige rolluiken voordat de zon komt. Anders laat ze het licht binnen.\n\nZe begint in simulatie: er beweegt geen rolluik zolang jij dat niet wilt.\n\nZonneschermen, buitenjaloezieën en alles wat niet tegen wind kan, worden niet ondersteund.",
+        "title": "Het huis"
+      },
+      "notifications": {
+        "title": "Meldingen",
+        "description": "Je kunt ontvangen:\n\n- **de avondvoorspelling**: vooraf de tijd om te openen en de tijd om te sluiten;\n- **een melding op het juiste moment**, om te openen en daarna om te sluiten.\n\nEen **gewone** melding komt binnen zoals elke andere. Een **dringende** melding verschijnt zelfs in de focusmodus.",
+        "data": {
+          "notification": "Telefoon voor de meldingen",
+          "message_creneau": "Avondvoorspelling",
+          "heure_annonce": "Tijd van de voorspelling",
+          "alerte_ouvrir": "Melding om de ramen te openen",
+          "alerte_fermer": "Melding om de ramen te sluiten",
+          "calme": "Gewone meldingen op bepaalde uren uitschakelen",
+          "discret": "Dringende meldingen vervangen door gewone",
+          "sourdine": "Dringende meldingen op bepaalde uren uitschakelen"
+        },
+        "data_description": {
+          "notification": "Zonder telefoon verschijnen de berichten alleen in Home Assistant.",
+          "message_creneau": "Voorbeeld: “Vannacht: open de ramen om 1:15 en sluit ze om 8:30.” Wordt alleen verstuurd als luchten nuttig is.",
+          "heure_annonce": "Tussen 17:00 en 23:00. Moet je eerder openen, dan krijg je de voorspelling 30 minuten voor dat moment.",
+          "alerte_ouvrir": "Verstuurd als het buiten echt koeler is.",
+          "alerte_fermer": "Verstuurd 30 minuten voordat je moet sluiten. Verdwijnt na 2 uur.",
+          "calme": "Bijvoorbeeld 's nachts. De avondvoorspelling wordt altijd verstuurd.",
+          "discret": "Tijdens de uitgeschakelde uren krijg je toch bericht, maar als gewone melding.",
+          "sourdine": "Bijvoorbeeld 's nachts."
+        }
+      },
+      "plages": {
+        "title": "Uren kiezen",
+        "description": "Je kunt ze altijd wijzigen op de pagina “In de koelte”.",
+        "data": {
+          "calme_debut": "Gewone meldingen uit van",
+          "calme_fin": "Gewone meldingen uit tot",
+          "sourdine_debut": "Dringende meldingen uit van",
+          "sourdine_fin": "Dringende meldingen uit tot",
+          "jour": "Tweede periode toevoegen"
+        },
+        "data_description": {
+          "jour": "Om dringende meldingen ook overdag uit te schakelen, bijvoorbeeld tijdens het werk."
+        }
+      },
+      "plage_jour": {
+        "title": "De tweede periode",
+        "data": {
+          "jour_debut": "Dringende meldingen ook uit van",
+          "jour_fin": "Dringende meldingen ook uit tot"
+        }
+      },
+      "avertissement": {
+        "title": "Dooi is al geïnstalleerd",
+        "description": "De bescherming tegen hitte en het advies om te luchten zitten al in Dooi. **Gebruik niet beide voor hetzelfde huis.**\n\nIn Dooi:\n\n1. Open **Dooi** in de zijbalk en dan **Instellingen**.\n2. Zet bij **Functies** de functie **Rolluiken** aan.\n3. Zet bij **Rolluiken** de **Zonbescherming** aan.\n\nGa hier alleen verder als Dooi je verwarming niet regelt.",
+        "menu_options": {
+          "utiliser_redoux": "Dooi gebruiken",
+          "continuer": "Toch doorgaan"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "piece": {
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      },
+      "entry_type": "Kamer",
+      "error": {
+        "nom_pris": "Een andere kamer heeft al deze naam.",
+        "nom_vide": "Geef de kamer een naam.",
+        "obstacle_invalide": "“Zon geblokkeerd onder” moet lager zijn dan “Zon geblokkeerd boven”.",
+        "orientation_invalide": "Kies een richting, of typ een aantal graden tussen 0 en 360.",
+        "volet_pris": "Dit rolluik wordt al in een andere kamer gebruikt."
+      },
+      "initiate_flow": {
+        "reconfigure": "Kamer wijzigen",
+        "user": "Kamer toevoegen"
+      },
+      "step": {
+        "fenetre": {
+          "data": {
+            "autre": "Daarna nog een raam toevoegen",
+            "emplacement": "Plaats",
+            "orientation": "Oriëntatie",
+            "piloter": "Dit rolluik aansturen",
+            "supprimer": "Dit raam verwijderen",
+            "surface_vitree": "Glasoppervlak",
+            "volet": "Rolluik"
+          },
+          "data_description": {
+            "autre": "Vink aan als de kamer een raam in een andere muur heeft, of met een ander rolluik.",
+            "emplacement": "Een dakraam krijgt in de zomer veel meer zon.",
+            "orientation": "De richting waarin je kijkt als je binnen voor het raam staat. Je kunt ook graden typen: 0 voor noord, 90 voor oost, 180 voor zuid, 270 voor west.",
+            "piloter": "Vink je dit uit, dan stuurt de integratie dit rolluik nooit aan. Ze houdt alleen rekening met de stand ervan.",
+            "supprimer": "Het raam wordt verwijderd als je bevestigt.",
+            "surface_vitree": "Breedte maal hoogte van het glas, zonder kozijn. Tel de ruiten in dezelfde muur met hetzelfde rolluik bij elkaar op.",
+            "volet": "Laat leeg als dit raam geen rolluik heeft: de zon telt toch mee. Zonneschermen, deuren en garagedeuren staan niet in de lijst. Kies geen zonwering die niet tegen wind kan."
+          },
+          "description": "Al beschreven ramen in deze kamer: {nombre}. Een rolluik dat meerdere ramen bedekt, kun je meerdere keren kiezen.",
+          "sections": {
+            "obstacle": {
+              "data": {
+                "hauteur_max": "Zon geblokkeerd boven",
+                "hauteur_min": "Zon geblokkeerd onder"
+              },
+              "data_description": {
+                "hauteur_max": "Voor een balkon of dakoverstek: de zonnehoogte, in graden, waarboven het glas in de schaduw ligt.",
+                "hauteur_min": "Voor een huis of bomen aan de overkant: de zonnehoogte, in graden, waarboven de zon eroverheen schijnt. 0 is de horizon, 90 is recht boven je."
+              },
+              "description": "Optioneel: laat leeg als niets de zon tegenhoudt.",
+              "name": "Obstakel voor het raam"
+            }
+          },
+          "title": "{piece}: een raam"
+        },
+        "fenetre_choix": {
+          "data": {
+            "fenetre": "Raam"
+          },
+          "description": "Elke regel geeft het glasoppervlak, de oriëntatie in graden en het rolluik.",
+          "title": "Welk raam?"
+        },
+        "piece": {
+          "data": {
+            "inertie": "Bouwwijze",
+            "nom": "Naam van de kamer",
+            "surface": "Vloeroppervlak",
+            "thermometre": "Thermometer",
+            "zone_ha": "Ruimte in Home Assistant"
+          },
+          "data_description": {
+            "inertie": "Licht: houtskeletbouw, zolderkamers. Gemiddeld: muren met isolatie aan de binnenkant, tegelvloer. Zwaar: muren van natuursteen, baksteen of beton zonder isolatie aan de binnenkant, dikke betonvloer. Twijfel je? Kies gemiddeld. De integratie past dit daarna aan op basis van je metingen.",
+            "nom": "Bijvoorbeeld: Woonkamer.",
+            "surface": "Het oppervlak van de kamer, op een of twee vierkante meter nauwkeurig.",
+            "thermometre": "Aanbevolen. Zonder thermometer wordt de temperatuur geschat op basis van de andere kamers of de weerdienst, en leert de integratie niets over deze kamer.",
+            "zone_ha": "De ruimte in Home Assistant waar deze kamer bij hoort. Laat dit bij het toevoegen leeg voor de ruimte met dezelfde naam, of anders die van de thermometer. Je kunt het later wijzigen."
+          },
+          "title": "De kamer"
+        },
+        "reconfigure": {
+          "menu_options": {
+            "fenetre": "Raam toevoegen",
+            "fenetre_choix": "Raam wijzigen of verwijderen",
+            "piece": "Kamer wijzigen"
+          },
+          "title": "Wat wil je wijzigen?"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "aerer": {
+        "name": "Luchten",
+        "state": {
+          "off": "Niet nodig",
+          "on": "Ramen openen"
+        }
+      },
+      "moment_aerer": {
+        "name": "Tijd om te luchten",
+        "state": {
+          "off": "Nee",
+          "on": "Ja"
+        },
+        "state_attributes": {
+          "gain": {
+            "name": "Verwachte afkoeling (°C)"
+          },
+          "piece": {
+            "name": "Kamer die het meest afkoelt"
+          },
+          "minimum_dehors": {
+            "name": "Minimum buiten (°C)"
+          },
+          "par_piece": {
+            "name": "Details per kamer"
+          },
+          "intemperie": {
+            "name": "Regen, onweer of wind"
+          },
+          "explication": {
+            "name": "Uitleg"
+          }
+        }
+      }
+    },
+    "number": {
+      "limite": {
+        "name": "Maximumtemperatuur"
+      },
+      "soir_apres": {
+        "name": "Avondsluiting: verschil met zonsondergang"
+      }
+    },
+    "select": {
+      "priorite": {
+        "name": "Prioriteit",
+        "state": {
+          "equilibre": "Evenwicht",
+          "fraicheur": "Koelte",
+          "lumiere": "Licht"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Melding om de ramen te openen",
+        "state": {
+          "non": "Uitgeschakeld",
+          "normale": "Gewoon",
+          "urgente": "Dringend"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Melding om de ramen te sluiten",
+        "state": {
+          "non": "Uitgeschakeld",
+          "normale": "Gewoon",
+          "urgente": "Dringend"
+        }
+      }
+    },
+    "sensor": {
+      "etat": {
+        "name": "Status",
+        "state": {
+          "reel": "Actief",
+          "simulation": "Simulatie"
+        },
+        "state_attributes": {
+          "sans_commande": {
+            "name": "Waarom er niets wordt aangestuurd"
+          },
+          "volets": {
+            "name": "Rolluiken"
+          },
+          "derniere_decision": {
+            "name": "Laatste beslissing"
+          }
+        }
+      },
+      "maximum_prevu": {
+        "name": "Verwacht maximum",
+        "state_attributes": {
+          "avec_protection": {
+            "name": "Met bescherming"
+          },
+          "raison": {
+            "name": "Reden"
+          },
+          "sans_protection": {
+            "name": "Zonder bescherming"
+          },
+          "volets_a_fermer": {
+            "name": "Te sluiten rolluiken"
+          },
+          "actuelle": {
+            "name": "Huidige temperatuur"
+          },
+          "volets": {
+            "name": "Rolluiken"
+          }
+        }
+      },
+      "aerer_debut": {
+        "name": "Luchten vanaf",
+        "state_attributes": {
+          "gain": {
+            "name": "Verwachte afkoeling (°C)"
+          },
+          "piece": {
+            "name": "Kamer die het meest afkoelt"
+          },
+          "minimum_dehors": {
+            "name": "Minimum buiten (°C)"
+          },
+          "par_piece": {
+            "name": "Details per kamer"
+          },
+          "intemperie": {
+            "name": "Regen, onweer of wind"
+          },
+          "explication": {
+            "name": "Uitleg"
+          }
+        }
+      },
+      "aerer_fin": {
+        "name": "Luchten tot",
+        "state_attributes": {
+          "gain": {
+            "name": "Verwachte afkoeling (°C)"
+          },
+          "piece": {
+            "name": "Kamer die het meest afkoelt"
+          },
+          "minimum_dehors": {
+            "name": "Minimum buiten (°C)"
+          },
+          "par_piece": {
+            "name": "Details per kamer"
+          },
+          "intemperie": {
+            "name": "Regen, onweer of wind"
+          },
+          "explication": {
+            "name": "Uitleg"
+          }
+        }
+      }
+    },
+    "switch": {
+      "aeration": {
+        "name": "Advies om te luchten"
+      },
+      "anticiper": {
+        "name": "Op hitte anticiperen"
+      },
+      "isolation": {
+        "name": "Nachtisolatie"
+      },
+      "pilotage_reel": {
+        "name": "Echt aansturen"
+      },
+      "protection": {
+        "name": "Zonbescherming"
+      },
+      "message_creneau": {
+        "name": "Avondvoorspelling"
+      },
+      "calme": {
+        "name": "Gewone meldingen op elk moment"
+      },
+      "discret": {
+        "name": "Dringende meldingen vervangen door gewone"
+      },
+      "sourdine": {
+        "name": "Dringende meldingen op elk moment"
+      },
+      "jour": {
+        "name": "De tweede periode"
+      },
+      "matin": {
+        "name": "Ochtendopening"
+      },
+      "soir": {
+        "name": "Avondsluiting"
+      },
+      "absent": {
+        "name": "Ik ben afwezig"
+      },
+      "refermer": {
+        "name": "'s Ochtends één keer opnieuw sluiten bij te veel zon"
+      },
+      "soir_avant": {
+        "name": "Avondsluiting vóór zonsondergang"
+      },
+      "soir_vide": {
+        "name": "Avondsluiting alleen als er niemand is geweest"
+      },
+      "absent_date": {
+        "name": "Afwezigheid stoppen op een datum"
+      }
+    },
+    "time": {
+      "ouverture": {
+        "name": "Niet openen vóór"
+      },
+      "heure_annonce": {
+        "name": "Tijd van de voorspelling"
+      },
+      "calme_debut": {
+        "name": "Gewone meldingen uit van"
+      },
+      "calme_fin": {
+        "name": "Gewone meldingen uit tot"
+      },
+      "sourdine_debut": {
+        "name": "Dringende meldingen uit van"
+      },
+      "sourdine_fin": {
+        "name": "Dringende meldingen uit tot"
+      },
+      "jour_debut": {
+        "name": "Dringende meldingen ook uit van"
+      },
+      "jour_fin": {
+        "name": "Dringende meldingen ook uit tot"
+      },
+      "ouverture_chambres": {
+        "name": "Slaapkamers niet openen vóór"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "name": "Weer thuis op"
+      }
+    }
+  },
+  "exceptions": {
+    "autre_pilote": {
+      "message": "Een ander systeem stuurt de rolluiken al echt aan. Zet dat eerst in simulatie en zet daarna deze schakelaar aan."
+    },
+    "heure_annonce": {
+      "message": "De voorspelling komt tussen 17:00 en 23:00. Kies een tijd daartussen."
+    },
+    "retour_passe": {
+      "message": "Deze datum is al voorbij. Kies een moment in de toekomst. Moet het vandaag zijn, wijzig dan eerst de tijd."
+    }
+  },
+  "issues": {
+    "autre_pilote": {
+      "description": "Een ander systeem is de rolluiken echt gaan aansturen. Om tegenstrijdige commando's te voorkomen, staat deze integratie weer in simulatie. Zet het andere systeem in simulatie, of zet hier de schakelaar “Echt aansturen” uit.",
+      "title": "Twee systemen willen de rolluiken aansturen"
+    },
+    "meteo_absente": {
+      "description": "Al meer dan drie uur zijn er geen voorspellingen per uur binnengekomen. Zonder voorspellingen worden er geen extra rolluiken gesloten. Kijk of je weerdienst in Home Assistant te zien is, of kies een andere met de knop “Configureren” van de integratie.",
+      "title": "Er komen geen weersvoorspellingen meer binnen"
+    },
+    "volet_sans_reponse": {
+      "description": "Het rolluik “{volet}” heeft na twee commando's niet bewogen. De integratie probeert het vandaag niet meer. Probeer het vanuit Home Assistant te bedienen: reageert het niet, controleer dan de voeding en de radioverbinding. Dit bericht verdwijnt zodra het rolluik beweegt.",
+      "title": "Een rolluik reageert niet: {volet}"
+    }
+  },
+  "options": {
+    "error": {
+      "meteo_muette": "Deze weerdienst reageerde niet. Wacht een paar minuten en bevestig opnieuw, of kies een andere.",
+      "meteo_sans_heures": "Deze weerdienst geeft geen voorspellingen per uur. Kies een andere.",
+      "meteo_trop_courte": "Deze weerdienst kijkt minder dan 18 uur vooruit. Kies een andere.",
+      "nuages_illisibles": "Deze sensor geeft nu geen getal. Kies een andere, of laat het veld leeg.",
+      "heure_annonce": "Kies een tijd tussen 17:00 en 23:00.",
+      "zones_doubles": "Een rolluik kan niet tegelijk in de woonzone en in de slaapzone zitten."
+    },
+    "step": {
+      "init": {
+        "title": "Wat wil je wijzigen?",
+        "menu_options": {
+          "maison": "Het huis",
+          "volets": "Rolluikzones en afwezigheid",
+          "notifications": "Meldingen"
+        }
+      },
+      "maison": {
+        "data": {
+          "meteo": "Weerdienst",
+          "nuages": "Bewolkingssensor",
+          "thermometre": "Buitenthermometer",
+          "climatiseurs": "Airco's",
+          "limite": "Maximumtemperatuur",
+          "panneau": "Pagina toevoegen aan de zijbalk"
+        },
+        "data_description": {
+          "meteo": "Deze moet voorspellingen per uur geven. De integratie test dat als je bevestigt.",
+          "nuages": "Optioneel. Een sensor in procenten: 0 voor een heldere hemel, 100 voor een volledig bewolkte hemel.",
+          "thermometre": "Optioneel. Hang hem liefst in de schaduw. Heb je er geen, dan zijn de voorspellingen genoeg.",
+          "climatiseurs": "Optioneel. Zolang een van je airco's koelt, en de 12 uur daarna, krijg je geen advies om de ramen te openen.",
+          "limite": "Dezelfde voor het hele huis. Je kunt hem altijd wijzigen.",
+          "panneau": "Het hele huis op één scherm."
+        },
+        "description": "Kamers en ramen wijzig je op de pagina van de integratie, op de regel van elke kamer.",
+        "title": "Het huis"
+      },
+      "notifications": {
+        "title": "Meldingen",
+        "description": "Je kunt ontvangen:\n\n- **de avondvoorspelling**: vooraf de tijd om te openen en de tijd om te sluiten;\n- **een melding op het juiste moment**, om te openen en daarna om te sluiten.\n\nEen **gewone** melding komt binnen zoals elke andere. Een **dringende** melding verschijnt zelfs in de focusmodus.",
+        "data": {
+          "notification": "Telefoon voor de meldingen",
+          "message_creneau": "Avondvoorspelling",
+          "heure_annonce": "Tijd van de voorspelling",
+          "alerte_ouvrir": "Melding om de ramen te openen",
+          "alerte_fermer": "Melding om de ramen te sluiten",
+          "calme": "Gewone meldingen op bepaalde uren uitschakelen",
+          "discret": "Dringende meldingen vervangen door gewone",
+          "sourdine": "Dringende meldingen op bepaalde uren uitschakelen"
+        },
+        "data_description": {
+          "notification": "Zonder telefoon verschijnen de berichten alleen in Home Assistant.",
+          "message_creneau": "Voorbeeld: “Vannacht: open de ramen om 1:15 en sluit ze om 8:30.” Wordt alleen verstuurd als luchten nuttig is.",
+          "heure_annonce": "Tussen 17:00 en 23:00. Moet je eerder openen, dan krijg je de voorspelling 30 minuten voor dat moment.",
+          "alerte_ouvrir": "Verstuurd als het buiten echt koeler is.",
+          "alerte_fermer": "Verstuurd 30 minuten voordat je moet sluiten. Verdwijnt na 2 uur.",
+          "calme": "Bijvoorbeeld 's nachts. De avondvoorspelling wordt altijd verstuurd.",
+          "discret": "Tijdens de uitgeschakelde uren krijg je toch bericht, maar als gewone melding.",
+          "sourdine": "Bijvoorbeeld 's nachts."
+        }
+      },
+      "plages": {
+        "title": "Uren kiezen",
+        "description": "Je kunt ze altijd wijzigen op de pagina “In de koelte”.",
+        "data": {
+          "calme_debut": "Gewone meldingen uit van",
+          "calme_fin": "Gewone meldingen uit tot",
+          "sourdine_debut": "Dringende meldingen uit van",
+          "sourdine_fin": "Dringende meldingen uit tot",
+          "jour": "Tweede periode toevoegen"
+        },
+        "data_description": {
+          "jour": "Om dringende meldingen ook overdag uit te schakelen, bijvoorbeeld tijdens het werk."
+        }
+      },
+      "plage_jour": {
+        "title": "De tweede periode",
+        "data": {
+          "jour_debut": "Dringende meldingen ook uit van",
+          "jour_fin": "Dringende meldingen ook uit tot"
+        }
+      },
+      "volets": {
+        "title": "Rolluikzones en afwezigheid",
+        "description": "Een rolluik buiten de woon- en slaapzone wordt 's ochtends niet geopend en 's avonds niet gesloten. De functies zet je aan op de pagina Instellingen.",
+        "data": {
+          "zone_vie": "Woonzone",
+          "zone_chambres": "Slaapzone",
+          "zone_absent": "Afwezigheidszone",
+          "personnes": "Te volgen personen"
+        },
+        "data_description": {
+          "zone_vie": "Gaan 's ochtends open op de tijd van de woonzone en gaan 's avonds dicht.",
+          "zone_chambres": "Gaan 's ochtends open op hun eigen tijd en gaan 's avonds dicht.",
+          "zone_absent": "Zijn dicht zolang je afwezig bent. De andere rolluiken gaan gewoon door.",
+          "personnes": "Is er 30 minuten lang niemand van hen thuis, dan tel je als afwezig. Leeg: alleen de schakelaar “Ik ben afwezig” telt."
+        }
+      }
+    }
+  },
+  "selector": {
+    "emplacement": {
+      "options": {
+        "facade": "In de gevel",
+        "toit": "In het dak"
+      }
+    },
+    "inertie": {
+      "options": {
+        "legere": "Licht",
+        "lourde": "Zwaar",
+        "moyenne": "Gemiddeld"
+      }
+    },
+    "orientation": {
+      "options": {
+        "e": "Oost",
+        "n": "Noord",
+        "ne": "Noordoost",
+        "no": "Noordwest",
+        "o": "West",
+        "s": "Zuid",
+        "se": "Zuidoost",
+        "so": "Zuidwest"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Uitgeschakeld",
+        "normale": "Gewoon",
+        "urgente": "Dringend"
+      }
+    }
+  }
+}

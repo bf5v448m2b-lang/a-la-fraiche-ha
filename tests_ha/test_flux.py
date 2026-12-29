@@ -253,7 +253,7 @@ async def test_ajouter_une_fenetre(hass, monde):
 # ------------------------------------------------------------------ options
 async def ecran(hass, entree, nom):
     r = await hass.config_entries.options.async_init(entree.entry_id)
-    assert r["type"] is FlowResultType.MENU and r["menu_options"] == ["maison", "notifications"]
+    assert r["type"] is FlowResultType.MENU and r["menu_options"] == ["maison", "volets", "notifications"]
     return await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": nom})
 
 
@@ -274,7 +274,7 @@ async def test_ecran_des_notifications(hass, monde):
     r = await ecran(hass, entree, "notifications")
     proposition = proposees(r)
     assert proposition["heure_annonce"] == "21:00" and proposition["alerte_ouvrir"] == proposition["alerte_fermer"] == "urgente"
-    assert proposition["calme"] is proposition["discret"] is True and proposition["sourdine"] is False
+    assert proposition["calme"] is proposition["discret"] is proposition["sourdine"] is True
     for heure in ("16:59:00", "23:01:00"):
         r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, heure_annonce=heure))
         assert r["errors"] == {"heure_annonce": "heure_annonce"}
@@ -289,11 +289,11 @@ async def test_ecran_des_notifications(hass, monde):
     r = await ecran(hass, entree, "notifications")
     r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, calme=False))
     assert r["type"] is FlowResultType.CREATE_ENTRY and r["data"]["reglages"]["calme_debut"] == "22:30"
-    # Urgentes remplacées : la seconde plage n'est demandée que si on l'ajoute.
+    # Urgentes désactivées : la seconde plage n'est demandée que si on l'ajoute.
     r = await ecran(hass, entree, "notifications")
-    r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, calme=False, discret=True))
-    assert r["data_schema"]({}) == {"discret_debut": "23:00", "discret_fin": "07:00", "jour": False}
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {"discret_debut": "23:00:00", "discret_fin": "07:00:00", "jour": True})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], dict(MESSAGES, calme=False, sourdine=True))
+    assert r["data_schema"]({}) == {"sourdine_debut": "23:00", "sourdine_fin": "07:00", "jour": False}
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"sourdine_debut": "23:00:00", "sourdine_fin": "07:00:00", "jour": True})
     assert r["step_id"] == "plage_jour" and r["data_schema"]({}) == {"jour_debut": "09:00", "jour_fin": "17:00"}
     r = await hass.config_entries.options.async_configure(r["flow_id"], {"jour_debut": "08:30:00", "jour_fin": "17:00:00"})
     assert r["type"] is FlowResultType.CREATE_ENTRY and (r["data"]["reglages"]["jour"], r["data"]["reglages"]["jour_debut"]) == (True, "08:30")
@@ -341,22 +341,22 @@ def cles(objet, chemin=""):
 
 def test_traductions():
     textes = {}
-    for langue in ("fr", "en"):
+    for langue in ("fr", "en", "de", "nl", "it", "es", "pl"):
         with open(os.path.join(DOSSIER, "translations", langue + ".json"), encoding="utf-8") as f:
             textes[langue] = json.load(f)
-    assert cles(textes["fr"]) == cles(textes["en"])                          # mêmes clés, mêmes emplacements
     for langue, contenu in textes.items():
+        assert cles(textes["fr"]) == cles(contenu), langue       # mêmes clés, mêmes emplacements
         brut = json.dumps(contenu, ensure_ascii=False)
         assert "—" not in brut and "–" not in brut                 # aucun tiret long
         assert not re.search(r"\b(sensor|cover|switch|weather|notify|pyscript)\.\w", brut), langue
     assert set(textes["fr"]["selector"]["orientation"]["options"]) == set(maison.DIRECTIONS)
     assert set(textes["fr"]["selector"]["inertie"]["options"]) == set(maison.INERTIES)
-    assert textes["fr"]["config"]["error"] == textes["fr"]["options"]["error"]
+    assert textes["fr"]["config"]["error"] == {c: v for c, v in textes["fr"]["options"]["error"].items() if c != "zones_doubles"}
 
 
 def test_titre_a_un_seul_endroit():
     with open(os.path.join(DOSSIER, "manifest.json"), encoding="utf-8") as f:
-        assert json.load(f)["name"] == TITRE
+        assert json.load(f)["name"] == "Cool Spell (%s)" % TITRE
     for nom in os.listdir(DOSSIER):
         if nom.endswith(".py") and nom != "const.py":
             with open(os.path.join(DOSSIER, nom), encoding="utf-8") as f:

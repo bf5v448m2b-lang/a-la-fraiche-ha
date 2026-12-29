@@ -17,6 +17,9 @@
     "number": {
       "limite": {
         "default": "mdi:thermometer-high"
+      },
+      "soir_apres": {
+        "default": "mdi:timer-sand"
       }
     },
     "select": {
@@ -69,6 +72,18 @@
       "isolation": {
         "default": "mdi:weather-night"
       },
+      "matin": {
+        "default": "mdi:weather-sunset-up"
+      },
+      "soir": {
+        "default": "mdi:weather-sunset-down"
+      },
+      "absent": {
+        "default": "mdi:home-outline",
+        "state": {
+          "on": "mdi:home-export-outline"
+        }
+      },
       "pilotage_reel": {
         "default": "mdi:window-shutter-cog"
       },
@@ -79,9 +94,9 @@
         "default": "mdi:bell-outline"
       },
       "calme": {
-        "default": "mdi:bell-sleep-outline",
+        "default": "mdi:bell-outline",
         "state": {
-          "off": "mdi:bell-outline"
+          "off": "mdi:bell-sleep-outline"
         }
       },
       "discret": {
@@ -91,18 +106,36 @@
         }
       },
       "sourdine": {
-        "default": "mdi:bell-off-outline",
+        "default": "mdi:bell-alert-outline",
         "state": {
-          "off": "mdi:bell-alert-outline"
+          "off": "mdi:bell-sleep"
         }
       },
       "jour": {
         "default": "mdi:clock-plus-outline"
+      },
+      "refermer": {
+        "default": "mdi:sun-angle-outline"
+      },
+      "soir_avant": {
+        "default": "mdi:arrow-expand-right",
+        "state": {
+          "on": "mdi:arrow-expand-left"
+        }
+      },
+      "soir_vide": {
+        "default": "mdi:home-search-outline"
+      },
+      "absent_date": {
+        "default": "mdi:calendar-end"
       }
     },
     "time": {
       "ouverture": {
         "default": "mdi:clock-start"
+      },
+      "ouverture_chambres": {
+        "default": "mdi:bed-clock"
       },
       "heure_annonce": {
         "default": "mdi:bell-ring-outline"
@@ -111,12 +144,6 @@
         "default": "mdi:clock-start"
       },
       "calme_fin": {
-        "default": "mdi:clock-end"
-      },
-      "discret_debut": {
-        "default": "mdi:clock-start"
-      },
-      "discret_fin": {
         "default": "mdi:clock-end"
       },
       "sourdine_debut": {
@@ -130,6 +157,11 @@
       },
       "jour_fin": {
         "default": "mdi:clock-end"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "default": "mdi:calendar-clock"
       }
     }
   }

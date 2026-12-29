@@ -1,0 +1,616 @@
+{
+  "title": "Chłodek",
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Ta integracja jest już zainstalowana.",
+      "utiliser_redoux": "Nic nie zostało zainstalowane. Ochronę przed upałem ustawisz w integracji Odwilż, na stronie Rolety."
+    },
+    "create_entry": {
+      "default": "Gotowe. Integracja działa w trybie symulacji: żadna roleta się nie ruszy. Dodaj pokoje i ich okna przyciskiem „Dodaj pokój”. Gdy decyzje będą ci odpowiadać, włącz „Rzeczywiste sterowanie”.",
+      "reprise": "Gotowe. Integracja działa w trybie symulacji: żadna roleta się nie ruszy. Twoje pokoje zostały skopiowane z integracji Odwilż; sprawdź ich okna. Gdy decyzje będą ci odpowiadać, włącz „Rzeczywiste sterowanie”."
+    },
+    "error": {
+      "meteo_muette": "Ten serwis pogodowy nie odpowiedział. Poczekaj kilka minut i zatwierdź ponownie albo wybierz inny serwis.",
+      "meteo_sans_heures": "Ten serwis pogodowy nie podaje prognoz godzinowych. Wybierz inny.",
+      "meteo_trop_courte": "Ten serwis pogodowy podaje prognozę na mniej niż osiemnaście godzin. Wybierz inny.",
+      "nuages_illisibles": "Ten czujnik nie podaje teraz wartości liczbowej. Wybierz inny albo zostaw pole puste.",
+      "heure_annonce": "Wybierz godzinę między 17:00 a 23:00."
+    },
+    "step": {
+      "piece_redoux": {
+        "data": {
+          "inertie": "Bezwładność cieplna",
+          "surface": "Powierzchnia podłogi",
+          "zone_ha": "Obszar w Home Assistant"
+        },
+        "data_description": {
+          "inertie": "Lekka: szkielet drewniany, poddasze. Średnia: ściany ocieplone od wewnątrz, podłoga z płytek. Ciężka: ściany z kamienia, cegły lub betonu bez izolacji od strony pokoju, gruba wylewka. W razie wątpliwości: średnia. Integracja skoryguje potem wybór na podstawie pomiarów.",
+          "surface": "Powierzchnia pokoju, z dokładnością do jednego lub dwóch metrów kwadratowych.",
+          "zone_ha": "Propozycja na podstawie integracji Odwilż, nazwy pokoju lub jego termometru. W razie potrzeby zmień ją."
+        },
+        "description": "Integracja Odwilż zna już termometr i okna tego pokoju (liczba okien: {fenetres}). Brakuje dwóch informacji.",
+        "title": "{piece} ({rang} z {total})"
+      },
+      "redoux": {
+        "data": {
+          "pieces": "Pokoje do skopiowania"
+        },
+        "data_description": {
+          "pieces": "Odznacz wszystko, aby później samodzielnie opisać pokoje."
+        },
+        "description": "Integracja Odwilż jest zainstalowana i zna już twoje pokoje, ich okna i rolety. Możesz je tu skopiować. W integracji Odwilż nic się nie zmieni.",
+        "title": "Skopiuj pokoje z integracji Odwilż"
+      },
+      "user": {
+        "data": {
+          "meteo": "Serwis pogodowy",
+          "nuages": "Czujnik zachmurzenia",
+          "thermometre": "Termometr zewnętrzny",
+          "climatiseurs": "Klimatyzatory",
+          "limite": "Temperatura, której nie wolno przekroczyć",
+          "panneau": "Dodaj stronę do paska bocznego"
+        },
+        "data_description": {
+          "meteo": "Musi podawać prognozy godzinowe. Integracja sprawdza to po zatwierdzeniu.",
+          "nuages": "Opcjonalnie. Czujnik w procentach: 0 oznacza czyste niebo, 100 pełne zachmurzenie.",
+          "thermometre": "Opcjonalnie. Najlepiej w cieniu. Bez niego wystarczą prognozy.",
+          "climatiseurs": "Opcjonalnie. Gdy któryś z nich chłodzi i przez 12 godzin po tym integracja nie doradza otwierania okien.",
+          "limite": "Taka sama dla całego domu. Możesz ją zmienić w każdej chwili.",
+          "panneau": "Cały dom na jednym ekranie."
+        },
+        "description": "Integracja przewiduje temperaturę każdego pokoju na dwa dni naprzód. Jeśli pokój miałby się zbytnio nagrzać, integracja zamyka potrzebne rolety, zanim dotrze do nich słońce. W przeciwnym razie wpuszcza światło.\n\nZaczyna w trybie symulacji: żadna roleta się nie rusza, dopóki o tym nie zdecydujesz.\n\nMarkizy, żaluzje fasadowe i inne osłony wrażliwe na wiatr nie są obsługiwane.",
+        "title": "Dom"
+      },
+      "notifications": {
+        "title": "Powiadomienia",
+        "description": "Możesz dostawać:\n\n- **prognozę wieczorną**: godziny otwarcia i zamknięcia okien, podane z wyprzedzeniem;\n- **powiadomienie we właściwej chwili**, by otworzyć okna, a potem by je zamknąć.\n\nPowiadomienie **zwykłe** przychodzi jak każde inne. Powiadomienie **pilne** wyświetla się nawet w trybie skupienia.",
+        "data": {
+          "notification": "Telefon do powiadomień",
+          "message_creneau": "Prognoza wieczorna",
+          "heure_annonce": "Godzina wysłania prognozy",
+          "alerte_ouvrir": "Powiadomienie, by otworzyć okna",
+          "alerte_fermer": "Powiadomienie, by zamknąć okna",
+          "calme": "Wyłączaj powiadomienia zwykłe w wybranych godzinach",
+          "discret": "Zastąp powiadomienia pilne zwykłymi",
+          "sourdine": "Wyłączaj powiadomienia pilne w wybranych godzinach"
+        },
+        "data_description": {
+          "notification": "Bez telefonu wiadomości pojawiają się tylko w Home Assistant.",
+          "message_creneau": "Przykład: „Tej nocy: otwórz okna o 1:15, zamknij je o 8:30”. Wysyłana tylko wtedy, gdy wietrzenie ma sens.",
+          "heure_annonce": "Między 17:00 a 23:00. Jeśli okna trzeba otworzyć wcześniej, prognoza przychodzi 30 minut przed tą porą.",
+          "alerte_ouvrir": "Wysyłane, gdy na zewnątrz jest naprawdę chłodniej.",
+          "alerte_fermer": "Wysyłane 30 minut przed godziną zamknięcia. Znika po 2 godzinach.",
+          "calme": "Na przykład w nocy. Prognoza wieczorna jest zawsze wysyłana.",
+          "discret": "W tych godzinach i tak dostaniesz wiadomość, ale jako zwykłe powiadomienie.",
+          "sourdine": "Na przykład w nocy."
+        }
+      },
+      "plages": {
+        "title": "Wybierz godziny",
+        "description": "Zmienisz je w każdej chwili na stronie Chłodek.",
+        "data": {
+          "calme_debut": "Zwykłe wyłączone od",
+          "calme_fin": "Zwykłe wyłączone do",
+          "sourdine_debut": "Pilne wyłączone od",
+          "sourdine_fin": "Pilne wyłączone do",
+          "jour": "Dodaj drugi przedział godzin"
+        },
+        "data_description": {
+          "jour": "Aby wyłączyć pilne także w ciągu dnia, na przykład w pracy."
+        }
+      },
+      "plage_jour": {
+        "title": "Drugi przedział godzin",
+        "data": {
+          "jour_debut": "Pilne wyłączone także od",
+          "jour_fin": "Pilne wyłączone także do"
+        }
+      },
+      "avertissement": {
+        "title": "Odwilż jest już zainstalowana",
+        "description": "Odwilż zawiera już ochronę przed upałem i porady dotyczące wietrzenia. **Nie używaj obu integracji w tym samym domu.**\n\nW integracji Odwilż:\n\n1. Otwórz **Odwilż** w pasku bocznym, potem **Ustawienia**.\n2. Na stronie **Funkcje** włącz **Rolety**.\n3. Na stronie **Rolety** włącz funkcję **Ochrona przed słońcem**.\n\nKontynuuj tutaj tylko wtedy, gdy Odwilż nie steruje twoim ogrzewaniem.",
+        "menu_options": {
+          "utiliser_redoux": "Użyj integracji Odwilż",
+          "continuer": "Mimo to kontynuuj"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "piece": {
+      "abort": {
+        "reconfigure_successful": "Zapisano."
+      },
+      "entry_type": "Pokój",
+      "error": {
+        "nom_pris": "Inny pokój ma już tę nazwę.",
+        "nom_vide": "Nadaj pokojowi nazwę.",
+        "obstacle_invalide": "Wartość „Słońce zasłonięte poniżej” musi być mniejsza niż „Słońce zasłonięte powyżej”.",
+        "orientation_invalide": "Wybierz kierunek albo wpisz liczbę stopni od 0 do 360.",
+        "volet_pris": "Ta roleta jest już używana w innym pokoju."
+      },
+      "initiate_flow": {
+        "reconfigure": "Edytuj pokój",
+        "user": "Dodaj pokój"
+      },
+      "step": {
+        "fenetre": {
+          "data": {
+            "autre": "Potem dodaj kolejne okno",
+            "emplacement": "Położenie",
+            "orientation": "Kierunek",
+            "piloter": "Steruj tą roletą",
+            "supprimer": "Usuń to okno",
+            "surface_vitree": "Powierzchnia szyb",
+            "volet": "Roleta"
+          },
+          "data_description": {
+            "autre": "Zaznacz, jeśli pokój ma okno na innej ścianie lub z inną roletą.",
+            "emplacement": "Okno dachowe dostaje latem znacznie więcej słońca.",
+            "orientation": "Kierunek, w którym patrzysz, stojąc w pokoju twarzą do okna. Możesz też wpisać stopnie: 0 to północ, 90 wschód, 180 południe, 270 zachód.",
+            "piloter": "Po odznaczeniu integracja nigdy nie steruje tą roletą. Uwzględnia tylko jej położenie.",
+            "supprimer": "Okno zostanie usunięte po zatwierdzeniu.",
+            "surface_vitree": "Szerokość szyby razy jej wysokość, bez ramy. Zsumuj powierzchnie szyb z tej samej ściany, które mają wspólną roletę.",
+            "volet": "Zostaw puste, jeśli to okno nie ma rolety: wpadające przez nie słońce i tak jest uwzględniane. Markiz, drzwi i bram garażowych nie ma na liście. Nie wybieraj osłon wrażliwych na wiatr."
+          },
+          "description": "Okna już opisane w tym pokoju: {nombre}. Roletę, która zasłania kilka okien, możesz wybrać kilka razy.",
+          "sections": {
+            "obstacle": {
+              "data": {
+                "hauteur_max": "Słońce zasłonięte powyżej",
+                "hauteur_min": "Słońce zasłonięte poniżej"
+              },
+              "data_description": {
+                "hauteur_max": "Dla balkonu lub okapu dachu: wysokość słońca w stopniach, od której szyba jest w cieniu.",
+                "hauteur_min": "Dla domu lub drzew naprzeciwko: wysokość słońca w stopniach, od której świeci ono ponad nimi. 0 to horyzont, 90 to słońce dokładnie nad głową."
+              },
+              "description": "Opcjonalnie: zostaw puste, jeśli nic nie zasłania słońca.",
+              "name": "Przeszkoda przed oknem"
+            }
+          },
+          "title": "{piece}: okno"
+        },
+        "fenetre_choix": {
+          "data": {
+            "fenetre": "Okno"
+          },
+          "description": "Każdy wiersz to powierzchnia szyb, kierunek w stopniach i roleta.",
+          "title": "Które okno?"
+        },
+        "piece": {
+          "data": {
+            "inertie": "Bezwładność cieplna",
+            "nom": "Nazwa pokoju",
+            "surface": "Powierzchnia podłogi",
+            "thermometre": "Termometr",
+            "zone_ha": "Obszar w Home Assistant"
+          },
+          "data_description": {
+            "inertie": "Lekka: szkielet drewniany, poddasze. Średnia: ściany ocieplone od wewnątrz, podłoga z płytek. Ciężka: ściany z kamienia, cegły lub betonu bez izolacji od strony pokoju, gruba wylewka. W razie wątpliwości: średnia. Integracja skoryguje potem wybór na podstawie pomiarów.",
+            "nom": "Na przykład: Salon.",
+            "surface": "Powierzchnia pokoju, z dokładnością do jednego lub dwóch metrów kwadratowych.",
+            "thermometre": "Zalecane. Bez niego temperatura jest szacowana na podstawie innych pokoi lub pogody, a integracja niczego się o tym pokoju nie uczy.",
+            "zone_ha": "W którym obszarze Home Assistant umieścić ten pokój. Przy dodawaniu zostaw puste: integracja użyje obszaru o tej samej nazwie, a jeśli go nie ma, obszaru termometru. Potem możesz go zmienić."
+          },
+          "title": "Pokój"
+        },
+        "reconfigure": {
+          "menu_options": {
+            "fenetre": "Dodaj okno",
+            "fenetre_choix": "Edytuj lub usuń okno",
+            "piece": "Edytuj pokój"
+          },
+          "title": "Co chcesz zmienić?"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "aerer": {
+        "name": "Wietrzenie",
+        "state": {
+          "off": "Niepotrzebne",
+          "on": "Otwórz okna"
+        }
+      },
+      "moment_aerer": {
+        "name": "Czas wietrzyć",
+        "state": {
+          "off": "Nie",
+          "on": "Tak"
+        },
+        "state_attributes": {
+          "gain": {
+            "name": "Spodziewane ochłodzenie (°C)"
+          },
+          "piece": {
+            "name": "Pokój, który ochłodzi się najbardziej"
+          },
+          "minimum_dehors": {
+            "name": "Minimum na zewnątrz (°C)"
+          },
+          "par_piece": {
+            "name": "Szczegóły według pokoi"
+          },
+          "intemperie": {
+            "name": "Deszcz, burza lub wiatr"
+          },
+          "explication": {
+            "name": "Wyjaśnienie"
+          }
+        }
+      }
+    },
+    "number": {
+      "limite": {
+        "name": "Temperatura, której nie wolno przekroczyć"
+      },
+      "soir_apres": {
+        "name": "Przesunięcie wieczornego zamykania rolet"
+      }
+    },
+    "select": {
+      "priorite": {
+        "name": "Priorytet",
+        "state": {
+          "equilibre": "Równowaga",
+          "fraicheur": "Chłód",
+          "lumiere": "Światło"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Powiadomienie, by otworzyć okna",
+        "state": {
+          "non": "Wyłączone",
+          "normale": "Zwykłe",
+          "urgente": "Pilne"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Powiadomienie, by zamknąć okna",
+        "state": {
+          "non": "Wyłączone",
+          "normale": "Zwykłe",
+          "urgente": "Pilne"
+        }
+      }
+    },
+    "sensor": {
+      "etat": {
+        "name": "Stan",
+        "state": {
+          "reel": "Rzeczywiste sterowanie",
+          "simulation": "Symulacja"
+        },
+        "state_attributes": {
+          "sans_commande": {
+            "name": "Dlaczego rolety nie są sterowane"
+          },
+          "volets": {
+            "name": "Rolety"
+          },
+          "derniere_decision": {
+            "name": "Ostatnia decyzja"
+          }
+        }
+      },
+      "maximum_prevu": {
+        "name": "Przewidywane maksimum",
+        "state_attributes": {
+          "avec_protection": {
+            "name": "Z ochroną"
+          },
+          "raison": {
+            "name": "Powód"
+          },
+          "sans_protection": {
+            "name": "Bez ochrony"
+          },
+          "volets_a_fermer": {
+            "name": "Rolety do zamknięcia"
+          },
+          "actuelle": {
+            "name": "Aktualna temperatura"
+          },
+          "volets": {
+            "name": "Rolety"
+          }
+        }
+      },
+      "aerer_debut": {
+        "name": "Wietrz od",
+        "state_attributes": {
+          "gain": {
+            "name": "Spodziewane ochłodzenie (°C)"
+          },
+          "piece": {
+            "name": "Pokój, który ochłodzi się najbardziej"
+          },
+          "minimum_dehors": {
+            "name": "Minimum na zewnątrz (°C)"
+          },
+          "par_piece": {
+            "name": "Szczegóły według pokoi"
+          },
+          "intemperie": {
+            "name": "Deszcz, burza lub wiatr"
+          },
+          "explication": {
+            "name": "Wyjaśnienie"
+          }
+        }
+      },
+      "aerer_fin": {
+        "name": "Wietrz do",
+        "state_attributes": {
+          "gain": {
+            "name": "Spodziewane ochłodzenie (°C)"
+          },
+          "piece": {
+            "name": "Pokój, który ochłodzi się najbardziej"
+          },
+          "minimum_dehors": {
+            "name": "Minimum na zewnątrz (°C)"
+          },
+          "par_piece": {
+            "name": "Szczegóły według pokoi"
+          },
+          "intemperie": {
+            "name": "Deszcz, burza lub wiatr"
+          },
+          "explication": {
+            "name": "Wyjaśnienie"
+          }
+        }
+      }
+    },
+    "switch": {
+      "aeration": {
+        "name": "Porady dotyczące wietrzenia"
+      },
+      "anticiper": {
+        "name": "Przygotuj dom na upały"
+      },
+      "isolation": {
+        "name": "Izolacja nocna"
+      },
+      "pilotage_reel": {
+        "name": "Rzeczywiste sterowanie"
+      },
+      "protection": {
+        "name": "Ochrona przed słońcem"
+      },
+      "message_creneau": {
+        "name": "Prognoza wieczorna"
+      },
+      "calme": {
+        "name": "Powiadomienia zwykłe o każdej porze"
+      },
+      "discret": {
+        "name": "Zastąp powiadomienia pilne zwykłymi"
+      },
+      "sourdine": {
+        "name": "Powiadomienia pilne o każdej porze"
+      },
+      "jour": {
+        "name": "Drugi przedział godzin"
+      },
+      "matin": {
+        "name": "Poranne otwieranie rolet"
+      },
+      "soir": {
+        "name": "Wieczorne zamykanie rolet"
+      },
+      "absent": {
+        "name": "Nie ma mnie w domu"
+      },
+      "refermer": {
+        "name": "Zamknij raz rano przy zbyt mocnym słońcu"
+      },
+      "soir_avant": {
+        "name": "Zamykaj rolety wieczorem przed zachodem słońca"
+      },
+      "soir_vide": {
+        "name": "Zamykaj rolety wieczorem tylko wtedy, gdy nikogo nie było"
+      },
+      "absent_date": {
+        "name": "Zakończ nieobecność w wybranym dniu"
+      }
+    },
+    "time": {
+      "ouverture": {
+        "name": "Najwcześniejsze otwarcie rolet"
+      },
+      "heure_annonce": {
+        "name": "Godzina wysłania prognozy"
+      },
+      "calme_debut": {
+        "name": "Zwykłe wyłączone od"
+      },
+      "calme_fin": {
+        "name": "Zwykłe wyłączone do"
+      },
+      "sourdine_debut": {
+        "name": "Pilne wyłączone od"
+      },
+      "sourdine_fin": {
+        "name": "Pilne wyłączone do"
+      },
+      "jour_debut": {
+        "name": "Pilne wyłączone także od"
+      },
+      "jour_fin": {
+        "name": "Pilne wyłączone także do"
+      },
+      "ouverture_chambres": {
+        "name": "Najwcześniejsze otwarcie rolet w sypialniach"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "name": "Powrót do domu"
+      }
+    }
+  },
+  "exceptions": {
+    "autre_pilote": {
+      "message": "Inny system już naprawdę steruje roletami. Najpierw przełącz go na symulację, potem włącz ten przełącznik."
+    },
+    "heure_annonce": {
+      "message": "Prognoza jest wysyłana między 17:00 a 23:00. Wybierz godzinę z tego przedziału."
+    },
+    "retour_passe": {
+      "message": "Ta data już minęła. Wybierz późniejszy termin. Jeśli ma to być dziś, najpierw zmień godzinę."
+    }
+  },
+  "issues": {
+    "autre_pilote": {
+      "description": "Inny system zaczął naprawdę sterować roletami. Aby uniknąć dwóch sprzecznych poleceń, ta integracja wróciła do symulacji. Przełącz drugi system na symulację albo wyłącz tutaj przełącznik „Rzeczywiste sterowanie”.",
+      "title": "Dwa systemy chcą sterować roletami"
+    },
+    "meteo_absente": {
+      "description": "Od ponad trzech godzin nie udaje się odczytać żadnej prognozy godzinowej. Bez prognoz integracja nie zamknie żadnej kolejnej rolety. Sprawdź, czy pogoda wyświetla się w Home Assistant, albo wybierz inny serwis przyciskiem „Konfiguruj” tej integracji.",
+      "title": "Serwis pogodowy przestał odpowiadać"
+    },
+    "volet_sans_reponse": {
+      "description": "Roleta „{volet}” nie ruszyła się po dwóch poleceniach. Integracja dziś już nie ponawia prób. Spróbuj sterować nią z Home Assistant: jeśli nie reaguje, sprawdź jej zasilanie i łączność radiową. Ta wiadomość zniknie, gdy roleta się poruszy.",
+      "title": "Roleta nie odpowiada: {volet}"
+    }
+  },
+  "options": {
+    "error": {
+      "meteo_muette": "Ten serwis pogodowy nie odpowiedział. Poczekaj kilka minut i zatwierdź ponownie albo wybierz inny serwis.",
+      "meteo_sans_heures": "Ten serwis pogodowy nie podaje prognoz godzinowych. Wybierz inny.",
+      "meteo_trop_courte": "Ten serwis pogodowy podaje prognozę na mniej niż osiemnaście godzin. Wybierz inny.",
+      "nuages_illisibles": "Ten czujnik nie podaje teraz wartości liczbowej. Wybierz inny albo zostaw pole puste.",
+      "heure_annonce": "Wybierz godzinę między 17:00 a 23:00.",
+      "zones_doubles": "Roleta nie może być jednocześnie w strefie dziennej i nocnej."
+    },
+    "step": {
+      "init": {
+        "title": "Co chcesz zmienić?",
+        "menu_options": {
+          "maison": "Dom",
+          "volets": "Strefy rolet i nieobecność",
+          "notifications": "Powiadomienia"
+        }
+      },
+      "maison": {
+        "data": {
+          "meteo": "Serwis pogodowy",
+          "nuages": "Czujnik zachmurzenia",
+          "thermometre": "Termometr zewnętrzny",
+          "climatiseurs": "Klimatyzatory",
+          "limite": "Temperatura, której nie wolno przekroczyć",
+          "panneau": "Dodaj stronę do paska bocznego"
+        },
+        "data_description": {
+          "meteo": "Musi podawać prognozy godzinowe. Integracja sprawdza to po zatwierdzeniu.",
+          "nuages": "Opcjonalnie. Czujnik w procentach: 0 oznacza czyste niebo, 100 pełne zachmurzenie.",
+          "thermometre": "Opcjonalnie. Najlepiej w cieniu. Bez niego wystarczą prognozy.",
+          "climatiseurs": "Opcjonalnie. Gdy któryś z nich chłodzi i przez 12 godzin po tym integracja nie doradza otwierania okien.",
+          "limite": "Taka sama dla całego domu. Możesz ją zmienić w każdej chwili.",
+          "panneau": "Cały dom na jednym ekranie."
+        },
+        "description": "Pokoje i okna edytujesz na stronie integracji, w wierszu każdego pokoju.",
+        "title": "Dom"
+      },
+      "notifications": {
+        "title": "Powiadomienia",
+        "description": "Możesz dostawać:\n\n- **prognozę wieczorną**: godziny otwarcia i zamknięcia okien, podane z wyprzedzeniem;\n- **powiadomienie we właściwej chwili**, by otworzyć okna, a potem by je zamknąć.\n\nPowiadomienie **zwykłe** przychodzi jak każde inne. Powiadomienie **pilne** wyświetla się nawet w trybie skupienia.",
+        "data": {
+          "notification": "Telefon do powiadomień",
+          "message_creneau": "Prognoza wieczorna",
+          "heure_annonce": "Godzina wysłania prognozy",
+          "alerte_ouvrir": "Powiadomienie, by otworzyć okna",
+          "alerte_fermer": "Powiadomienie, by zamknąć okna",
+          "calme": "Wyłączaj powiadomienia zwykłe w wybranych godzinach",
+          "discret": "Zastąp powiadomienia pilne zwykłymi",
+          "sourdine": "Wyłączaj powiadomienia pilne w wybranych godzinach"
+        },
+        "data_description": {
+          "notification": "Bez telefonu wiadomości pojawiają się tylko w Home Assistant.",
+          "message_creneau": "Przykład: „Tej nocy: otwórz okna o 1:15, zamknij je o 8:30”. Wysyłana tylko wtedy, gdy wietrzenie ma sens.",
+          "heure_annonce": "Między 17:00 a 23:00. Jeśli okna trzeba otworzyć wcześniej, prognoza przychodzi 30 minut przed tą porą.",
+          "alerte_ouvrir": "Wysyłane, gdy na zewnątrz jest naprawdę chłodniej.",
+          "alerte_fermer": "Wysyłane 30 minut przed godziną zamknięcia. Znika po 2 godzinach.",
+          "calme": "Na przykład w nocy. Prognoza wieczorna jest zawsze wysyłana.",
+          "discret": "W tych godzinach i tak dostaniesz wiadomość, ale jako zwykłe powiadomienie.",
+          "sourdine": "Na przykład w nocy."
+        }
+      },
+      "plages": {
+        "title": "Wybierz godziny",
+        "description": "Zmienisz je w każdej chwili na stronie Chłodek.",
+        "data": {
+          "calme_debut": "Zwykłe wyłączone od",
+          "calme_fin": "Zwykłe wyłączone do",
+          "sourdine_debut": "Pilne wyłączone od",
+          "sourdine_fin": "Pilne wyłączone do",
+          "jour": "Dodaj drugi przedział godzin"
+        },
+        "data_description": {
+          "jour": "Aby wyłączyć pilne także w ciągu dnia, na przykład w pracy."
+        }
+      },
+      "plage_jour": {
+        "title": "Drugi przedział godzin",
+        "data": {
+          "jour_debut": "Pilne wyłączone także od",
+          "jour_fin": "Pilne wyłączone także do"
+        }
+      },
+      "volets": {
+        "title": "Strefy rolet i nieobecność",
+        "description": "Roleta spoza stref dziennej i nocnej nie jest ani otwierana rano, ani zamykana wieczorem. Funkcje włącza się na stronie Ustawienia.",
+        "data": {
+          "zone_vie": "Strefa dzienna",
+          "zone_chambres": "Strefa nocna",
+          "zone_absent": "Strefa nieobecności",
+          "personnes": "Osoby, których obecność się liczy"
+        },
+        "data_description": {
+          "zone_vie": "Otwierane rano o godzinie ustawionej dla strefy dziennej, zamykane wieczorem.",
+          "zone_chambres": "Otwierane rano o osobno ustawionej godzinie, zamykane wieczorem.",
+          "zone_absent": "Zamknięte i nieotwierane podczas nieobecności. Pozostałe działają jak zwykle.",
+          "personnes": "Gdy żadnej z tych osób nie ma w domu od 30 minut, integracja uznaje, że cię nie ma. Jeśli puste, liczy się tylko przełącznik „Nie ma mnie w domu”."
+        }
+      }
+    }
+  },
+  "selector": {
+    "emplacement": {
+      "options": {
+        "facade": "W ścianie",
+        "toit": "W dachu"
+      }
+    },
+    "inertie": {
+      "options": {
+        "legere": "Lekka",
+        "lourde": "Ciężka",
+        "moyenne": "Średnia"
+      }
+    },
+    "orientation": {
+      "options": {
+        "e": "Wschód",
+        "n": "Północ",
+        "ne": "Północny wschód",
+        "no": "Północny zachód",
+        "o": "Zachód",
+        "s": "Południe",
+        "se": "Południowy wschód",
+        "so": "Południowy zachód"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Wyłączone",
+        "normale": "Zwykłe",
+        "urgente": "Pilne"
+      }
+    }
+  }
+}

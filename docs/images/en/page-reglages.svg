@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420" width="360" height="420" role="img" font-family="sans-serif">
+<title>The Settings page</title>
+<desc>Example of the second page. At the top, the status: simulation, and the last decision. Then the three main settings: live control, temperature limit and priority. Then each room with its forecast maximum and its shutters.</desc>
+<style>
+.fond{fill:#F7F7F5}.carte{fill:#FFFFFF;stroke:#8A8A8A}.t{fill:#222222}.d{fill:#555555}.axe{stroke:#8A8A8A}.bleu{fill:#1D6FB8}.tb{fill:#1D6FB8}.orange{fill:#C2410C}.to{fill:#C2410C}.pale{fill:#CFE6F7}.chaud{fill:#FBE3CF}.gris{fill:#DDDDDD}.blanc{fill:#FFFFFF}
+@media (prefers-color-scheme:dark){.fond{fill:#1F2226}.carte{fill:#2A2E33;stroke:#8F959C}.t{fill:#F1F1F1}.d{fill:#C4C8CC}.axe{stroke:#8F959C}.bleu{fill:#7CBCF2}.tb{fill:#7CBCF2}.orange{fill:#FF9A62}.to{fill:#FF9A62}.pale{fill:#35536B}.chaud{fill:#5E4030}.gris{fill:#4A4F55}.blanc{fill:#1F2226}}
+</style>
+<rect class="fond" width="360" height="420" rx="14"/>
+<text x="180" y="30" font-size="18" text-anchor="middle" class="t" font-weight="bold">Settings page (example)</text>
+<rect class="carte" x="14" y="46" width="332" height="74" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="326" cy="66" r="12"/>
+<text x="326" y="71" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">1</text>
+<text x="28" y="72" font-size="14" text-anchor="start" class="t" font-weight="bold">Simulation: no shutters move.</text>
+<text x="28" y="96" font-size="13" text-anchor="start" class="t">13:00: would have closed “South shutter”.</text>
+<rect class="carte" x="14" y="130" width="332" height="112" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="326" cy="150" r="12"/>
+<text x="326" y="155" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">2</text>
+<text x="28" y="156" font-size="14" text-anchor="start" class="t">Live control</text>
+<rect class="gris" x="236" y="142" width="42" height="20" rx="10"/>
+<circle class="blanc" cx="246" cy="152" r="8"/>
+<text x="28" y="190" font-size="14" text-anchor="start" class="t">Temperature limit</text>
+<text x="300" y="190" font-size="15" text-anchor="end" class="t" font-weight="bold">25 °C</text>
+<text x="28" y="224" font-size="14" text-anchor="start" class="t">Priority</text>
+<text x="300" y="224" font-size="14" text-anchor="end" class="t" font-weight="bold">Balanced</text>
+<rect class="carte" x="14" y="252" width="332" height="72" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="326" cy="272" r="12"/>
+<text x="326" y="277" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">3</text>
+<text x="28" y="276" font-size="13" text-anchor="start" class="d">Room</text>
+<text x="150" y="276" font-size="13" text-anchor="end" class="d">Forecast max</text>
+<text x="170" y="276" font-size="13" text-anchor="start" class="d">Shutters</text>
+<text x="28" y="304" font-size="14" text-anchor="start" class="t">Living room</text>
+<text x="150" y="304" font-size="14" text-anchor="end" class="t">28.4</text>
+<text x="170" y="304" font-size="13" text-anchor="start" class="t">closed from 13:00 to 17:00</text>
+<circle class="bleu" cx="30" cy="346" r="12"/>
+<text x="30" y="351" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">1</text>
+<text x="50" y="351" font-size="13" text-anchor="start" class="t">What is happening, and the last decision</text>
+<circle class="bleu" cx="30" cy="374" r="12"/>
+<text x="30" y="379" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">2</text>
+<text x="50" y="379" font-size="13" text-anchor="start" class="t">The three main settings</text>
+<circle class="bleu" cx="30" cy="402" r="12"/>
+<text x="30" y="407" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">3</text>
+<text x="50" y="407" font-size="13" text-anchor="start" class="t">What is planned in each room</text>
+</svg>

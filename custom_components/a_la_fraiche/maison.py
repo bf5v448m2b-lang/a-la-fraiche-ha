@@ -3,7 +3,7 @@ import json
 import unicodedata
 
 from . import coeur
-from .const import CLE_REGLAGES, LIMITE_MAX, LIMITE_MIN, TYPE_PIECE
+from .const import CLE_CONNUS, CLE_REGLAGES, CLE_ZONES, LIMITE_MAX, LIMITE_MIN, TYPE_PIECE, ZONES
 
 DIRECTIONS = {"n": 0, "ne": 45, "e": 90, "se": 135, "s": 180, "so": 225, "o": 270, "no": 315}
 INERTIES = ["legere", "moyenne", "lourde"]
@@ -103,6 +103,28 @@ def piece_du_meme_nom(nom, pieces):
     return trouvees[0] if len(trouvees) == 1 else None
 
 
+def volets_pilotes(pieces):
+    """Volets commandés, dans l'ordre des pièces, sans doublon."""
+    return list(dict.fromkeys([f["volet"] for p in pieces.values() for f in p.get("fenetres") or []
+                               if f.get("volet") and f.get("piloter")]))
+
+
+# Une chambre se reconnaît à son nom, dans les langues de l'intégration.
+MOTS_CHAMBRE = ("chambre", "bedroom", "schlafzimmer", "kinderzimmer", "slaapkamer", "kinderkamer", "camera", "cameretta", "dormitorio", "sypialnia")
+
+
+def zones(options, pieces):
+    """{"vie", "chambres", "absent"} : les volets de chaque groupe. Sans choix enregistré (et pour un volet ajouté depuis) : en zone
+    chambres si le nom de sa pièce dit que c'est une chambre, sinon en zone vie ; et en zone absent, donc fermé pendant une absence."""
+    volets = volets_pilotes(pieces)
+    de_chambre = set([f.get("volet") for p in pieces.values() if any([m in _nom_comparable(p.get("nom")) for m in MOTS_CHAMBRE])
+                      for f in p.get("fenetres") or []])
+    connus = set(options.get(CLE_CONNUS) or [])
+    choix = {z: set(options.get(c) or []) for z, c in zip(ZONES, CLE_ZONES)}
+    defaut = {"vie": lambda v: v not in de_chambre, "chambres": lambda v: v in de_chambre, "absent": lambda v: True}
+    return {z: [v for v in volets if (v in choix[z] if v in connus else defaut[z](v))] for z in ZONES}
+
+
 def signature(entree):
     """Tout ce dont le changement demande un rechargement : ni les réglages, ni la pièce de Home Assistant."""
     options = {c: v for c, v in entree.options.items() if c != CLE_REGLAGES}
@@ -145,3 +167,20 @@ def lire_redoux(options, sous_entrees):
                            "thermometre": s.data.get("sonde"), "fenetres": fenetres})
     return {"meteo": bloc("meteo").get("previsions"), "nuages": bloc("meteo").get("nuages"),
             "thermometre": bloc("exterieur").get("sonde"), "notification": services[0] if services else None, "pieces": pieces}
+
+
+def reunir_plages(reglages):
+    """Avant la 0.3.1, « remplacer par des standards » avait ses heures : elles deviennent celles des urgentes désactivées, si
+    celles-ci étaient éteintes. Chacun continue de recevoir la même chose aux mêmes heures."""
+    r = dict(reglages)
+    heures = {"sourdine" + bord: r.pop("discret" + bord, None) for bord in ("_debut", "_fin")}
+    if r.get("sourdine"):
+        return r
+    r["sourdine"] = bool(r.get("discret", True))
+    for cle, valeur in heures.items():
+        r.pop(cle, None)
+        if valeur is not None and r["sourdine"]:
+            r[cle] = valeur
+    if not r["sourdine"]:
+        r.pop("jour", None)
+    return r

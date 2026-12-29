@@ -16,7 +16,7 @@ from .conftest import (ETAT, METEO, MIDI, NORD, OUEST, PYSCRIPT, REEL, SOLEIL_PA
 
 ACTIF = {"pilotage_reel": True}
 MAXIMUM = "sensor.salon_maximum_prevu"
-LIMITE = "number.a_la_fraiche_temperature_a_ne_pas_depasser"
+LIMITE = "number.a_la_fraiche_temperature_maximale"
 
 
 def cibles(appels):
@@ -50,7 +50,7 @@ async def test_maximum_prevu(hass, monde):
     a = etat.attributes
     assert a["sans_protection"] > a["avec_protection"] > 25 and float(etat.state) == a["sans_protection"]
     assert a["volets_a_fermer"][0]["volet"] == "Volet sud" and a["volets_a_fermer"][0]["de"] < a["volets_a_fermer"][0]["a"]
-    assert "limite 25 °C" in a["raison"] and a["actuelle"] == 24.0
+    assert "limite 24 °C à cause de la forte chaleur annoncée" in a["raison"] and a["actuelle"] == 24.0
     assert a["volets"].startswith("Fermés de 1") and " à 1" in a["volets"]
 
 
@@ -303,7 +303,7 @@ async def test_message_du_soir_puis_silence(hass, monde, freezer):
     lectures = monde.lectures
     await vivre(hass, freezer, monde, c, a_paris(15, 21), a_paris(15, 21), nuit_fraiche)
     assert monde.lectures == lectures + 1                       # prévisions relues juste avant l'envoi
-    assert len(monde.messages) == 1 and monde.messages[0].data["message"].startswith("Cette nuit : ouvrez à 1 h")
+    assert len(monde.messages) == 1 and monde.messages[0].data["message"].startswith("Cette nuit : ouvrez les fenêtres à 1 h")
     debut, fin = hass.states.get(DEBUT), hass.states.get(FIN)
     assert debut.state.startswith("2043-07-15T23") and fin.state > debut.state
     a = hass.states.get(MOMENT_AERER).attributes
@@ -367,7 +367,7 @@ async def test_sans_rappel_le_message_du_soir_s_efface_a_la_fin(hass, monde, fre
 
 @pytest.mark.parametrize("reglages", [
     {"alerte_ouvrir": "non"}, {"alerte_ouvrir": "normale", "calme_debut": "12:00", "calme_fin": "18:00"},
-    {"sourdine": True, "sourdine_debut": "12:00", "sourdine_fin": "18:00"}])
+    {"discret": False, "sourdine_debut": "12:00", "sourdine_fin": "18:00"}, {"discret": False, "jour": True}])
 async def test_pas_d_alerte(hass, monde, freezer, reglages):
     monde.degres = 19.0
     monde.thermometre(19.0, DEHORS)
@@ -379,8 +379,8 @@ async def test_pas_d_alerte(hass, monde, freezer, reglages):
 
 @pytest.mark.parametrize(("reglages", "attendue"), [
     ({}, True), ({"alerte_ouvrir": "normale"}, False), ({"alerte_fermer": "non"}, True), ({"jour": True}, False),
-    ({"jour": True, "discret": False}, True), ({"discret_fin": "14:00"}, False), ({"discret_debut": "14:00", "discret_fin": "12:00"}, True),
-    ({"calme_debut": "12:00", "calme_fin": "18:00"}, True), ({"sourdine": True}, True)])
+    ({"jour": True, "sourdine": False}, True), ({"sourdine_fin": "14:00"}, False), ({"sourdine_debut": "14:00", "sourdine_fin": "12:00"}, True),
+    ({"calme_debut": "12:00", "calme_fin": "18:00"}, True), ({"discret": False}, True), ({"sourdine": False}, True)])
 async def test_ouvrir_en_urgence(hass, monde, freezer, reglages, attendue):
     """Il est 13 h : « ouvrez » est urgent selon le choix et la plage."""
     monde.degres = 19.0
@@ -428,7 +428,7 @@ async def test_ouvrez_maintenant_verifie(hass, monde, freezer):
     c = await monter(hass, creer_entree(notification="notify.mobile_app_exemple", thermometre=DEHORS))
     assert monde.messages == []                                 # un seul relevé ne suffit pas
     await vivre(hass, freezer, monde, c, MIDI + dt.timedelta(minutes=5), MIDI + dt.timedelta(minutes=15), lambda _m: 19.0)
-    assert len(monde.messages) == 1 and "C'est le moment d'ouvrir : 19 °C dehors, 26 °C" in monde.messages[0].data["message"]
+    assert len(monde.messages) == 1 and "C'est le moment d'ouvrir les fenêtres : 19 °C dehors, 26 °C" in monde.messages[0].data["message"]
     assert hass.states.get(MOMENT_AERER).state == "on"
 
 

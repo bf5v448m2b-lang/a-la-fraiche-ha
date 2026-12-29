@@ -2,6 +2,7 @@
 
 Se lance seul (`python3 -B tests/test_docs.py`) ou avec pytest. Sans Home Assistant.
 """
+import datetime  # noqa: F401  (avant le dossier de l'intégration, qui a son propre datetime.py)
 import json
 import os
 import re
@@ -14,7 +15,12 @@ RACINE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(RACINE, "custom_components", "a_la_fraiche"))
 import coeur  # noqa: E402
 
-PAGES = {"README.md": 480, "CHANGELOG.md": 300, "docs/GUIDE.md": 1350, "docs/FONCTIONNEMENT.md": 1420}
+PAGES = {"README.fr.md": 660, "CHANGELOG.fr.md": 380, "docs/GUIDE.md": 1620, "docs/FONCTIONNEMENT.md": 1610}
+
+
+LANGUES = ("en", "de", "nl", "it", "es", "pl")
+TRADUITES = ["README.md", "CHANGELOG.md", "llms.txt"] + ["docs/%s/%s.md" % (l, p) for l in LANGUES for p in ("README", "GUIDE", "HOW_IT_WORKS")
+                                                         if (l, p) != ("en", "README")]
 
 
 def lire(chemin):
@@ -31,7 +37,7 @@ def ancres(texte):
 
 
 def test_liens_et_images():
-    for page in PAGES:
+    for page in list(PAGES) + TRADUITES:
         texte, dossier = lire(page), os.path.dirname(os.path.join(RACINE, page))
         cibles = re.findall(r"\]\(([^)]+)\)", texte) + re.findall(r'src="([^"]+)"', texte)
         for cible in cibles:
@@ -44,6 +50,34 @@ def test_liens_et_images():
                 assert ancre in ancres(lire(os.path.relpath(chemin, RACINE))), (page, cible)
         for texte_image in re.findall(r"!\[([^\]]*)\]", texte) + re.findall(r'alt="([^"]*)"', texte):
             assert len(texte_image.split()) >= 5, (page, texte_image)
+
+
+def test_langues_au_complet():
+    """Mêmes titres, mêmes tableaux, mêmes images que la page française ; et les boutons cités sont ceux de l'interface."""
+    chemin = os.path.join(RACINE, "custom_components", "a_la_fraiche")
+    with open(os.path.join(chemin, "translations", "fr.json"), encoding="utf-8") as f:
+        fr = json.load(f)
+    for langue in LANGUES:
+        with open(os.path.join(chemin, "translations", langue + ".json"), encoding="utf-8") as f:
+            ecran = json.load(f)
+        with open(os.path.join(chemin, "textes", langue + ".json"), encoding="utf-8") as f:
+            noms = json.load(f)
+
+        def paires(a, b):
+            for c, v in a.items():
+                if isinstance(v, dict):
+                    paires(v, b[c])
+                else:
+                    noms.setdefault(v, b[c])
+        paires(fr, ecran)
+        for source, page in (("README.fr.md", "README.md" if langue == "en" else "docs/%s/README.md" % langue),
+                             ("docs/GUIDE.md", "docs/%s/GUIDE.md" % langue), ("docs/FONCTIONNEMENT.md", "docs/%s/HOW_IT_WORKS.md" % langue)):
+            a, b = lire(source), lire(page)
+            for motif in (r"^#+ ", r"^\|", r"^[-*] ", r"^\d\. ", r"!\["):
+                assert len(re.findall(motif, a, re.M)) == len(re.findall(motif, b, re.M)), (page, motif)
+            for nom in set(re.findall(r"\*\*([^*]+?)[ .:?]*\*\*", a)):
+                if nom in noms:
+                    assert noms[nom].lower() in b.lower(), (page, nom, noms[nom])
 
 
 def test_longueurs():
@@ -92,7 +126,7 @@ def test_icones():
 
 def test_chiffres_identiques_au_coeur():
     page, guide = lire("docs/FONCTIONNEMENT.md"), lire("docs/GUIDE.md")
-    assert "sur %d heures" % coeur.HORIZON_H in page and "sur %d heures" % coeur.HORIZON_H in lire("README.md")
+    assert "sur %d heures" % coeur.HORIZON_H in page and "sur %d heures" % coeur.HORIZON_H in lire("README.fr.md")
     assert "inférieure à %d °C en moyenne sur 48 heures" % coeur.DEHORS_FROID_C in page
     assert "Fermeture %d minutes avant" % (coeur.AVANCE_FERMETURE_H * 60) in page
     assert "environ %d %% du soleil" % round(coeur.FACTEUR_SOLAIRE_DEFAUT * 100) in page
@@ -105,13 +139,13 @@ def test_chiffres_identiques_au_coeur():
 
 def test_depot():
     hacs = json.loads(lire("hacs.json"))
-    assert hacs["name"] == "À la fraîche" and hacs["homeassistant"] == "2026.12.0"
+    assert hacs["name"] == "Cool Spell (À la fraîche)" and hacs["homeassistant"] == "2026.12.0"
     validation = lire(".github/workflows/validation.yml")
     assert "hassfest" in validation and "hacs/action" in validation and "ignore" not in validation
     assert lire("LICENSE").startswith("MIT License")
     manifeste = os.path.join("custom_components", "a_la_fraiche", "manifest.json")
     if os.path.exists(os.path.join(RACINE, manifeste)):
-        assert "## %s" % json.loads(lire(manifeste))["version"] in lire("CHANGELOG.md")
+        assert "## %s" % json.loads(lire(manifeste))["version"] in lire("CHANGELOG.md") and "## %s" % json.loads(lire(manifeste))["version"] in lire("CHANGELOG.fr.md")
 
 
 def test_noms_des_reglages():
@@ -119,9 +153,9 @@ def test_noms_des_reglages():
     chemin = os.path.join("custom_components", "a_la_fraiche", "translations", "fr.json")
     if not os.path.exists(os.path.join(RACINE, chemin)):
         return
-    interface, guide = lire(chemin), lire("docs/GUIDE.md")
-    for nom in ("Pilotage réel", "Protection solaire", "Isolation de nuit", "Conseils d'aération", "Heure de la prévision", "Notification pour ouvrir", "Désactiver les notifications standards", "Remplacer les notifications urgentes par des standards", "Priorité", "Lumière",
-                "Équilibre", "Fraîcheur", "Température à ne pas dépasser", "Ouverture au plus tôt", "Ajouter une pièce", "Dans le toit",
+    interface, guide = lire(chemin) + lire("custom_components/a_la_fraiche/tableau.py"), lire("docs/GUIDE.md")    # la page a ses propres noms
+    for nom in ("Pilotage réel", "Protection solaire", "Isolation de nuit", "Conseils d'aération", "Heure de la prévision", "Notification pour ouvrir", "Activées", "Limitées", "Les remplacer par des standards", "Priorité", "Lumière",
+                "Équilibre", "Fraîcheur", "Température maximale", "Ouverture au plus tôt", "Ajouter une pièce", "Dans le toit",
                 "Soleil caché en dessous de", "Soleil caché au-dessus de"):
         assert nom in interface.replace("’", "'") and nom in guide, nom
 

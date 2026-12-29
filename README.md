@@ -1,52 +1,70 @@
-# À la fraîche pour Home Assistant
+# Cool Spell (À la fraîche) for Home Assistant: automatic shutters and blinds against the heat, and when to open the windows
 
-<img src="custom_components/a_la_fraiche/brand/icon.png" width="128" alt="Icône : volets fermés le jour, fenêtre ouverte la nuit">
+**English** · [Français](README.fr.md) · [Deutsch](docs/de/README.md) · [Nederlands](docs/nl/README.md) · [Italiano](docs/it/README.md) · [Español](docs/es/README.md) · [Polski](docs/pl/README.md)
 
-**Vos volets laissent entrer le soleil quand il est utile et le retiennent quand la pièce va avoir trop chaud.**
+<img src="custom_components/a_la_fraiche/brand/icon.png" width="128" alt="Icon: shutters closed by day, window open at night">
 
-L'intégration prévoit la température de chaque pièce sur 48 heures : météo, soleil sur chaque fenêtre, chaleur déjà stockée. Sous votre limite, les volets restent ouverts. Si la limite va être dépassée, elle ferme les volets nécessaires, avant l'arrivée du soleil. Elle les rouvre quand il est passé.
+**Your shutters let the sun in when it helps and keep it out when the room is about to get too hot.**
 
-![Le budget de soleil : volets ouverts la pièce dépasse la limite, volets choisis fermés elle reste dessous](docs/images/budget-soleil.svg)
+The integration forecasts the temperature of each room over 48 hours, using the weather, the sun on each window and the heat already stored. Below your limit, the shutters stay open. If a room is about to exceed it, the integration closes the shutters it needs to, before the sun arrives. It reopens them once the sun has passed.
 
-- **Aucune saison à régler.** Par temps froid, le soleil entre toujours.
-- **Vos gestes passent d'abord.** Un volet que vous touchez est laissé tranquille pendant 2 heures au moins.
-- **Chaque décision est expliquée** en français, avec la température prévue.
-- **Aérer de quand à quand.** Les soirs utiles, à l'heure choisie, une prévision donne l'heure d'ouvrir et de refermer. Des notifications préviennent ensuite au bon moment, mesures à l'appui. La protection n'y compte jamais.
+![The sun budget: with shutters open the room exceeds the limit, with the chosen shutters closed it stays below](docs/images/en/budget-soleil.svg)
 
-## Ce qu'il vous faut
+- **No season to set.** In cold weather, the sun always comes in.
+- **Your actions come first.** A shutter you touch is left alone for at least 2 hours.
+- **Morning, evening, away**, your choice: open at your time, close after sunset, keep closed while you are away.
+- **Every decision is explained**, in your language, with the forecast temperature.
+- **When to open the windows, and until when.** At the time you choose, a forecast tells you when to open the windows and when to close them. It is only sent on evenings when this helps. Notifications then alert you at the right moment, backed by measurements. The sun protection never counts on open windows.
 
-- Home Assistant 2026.12 ou plus récent.
-- Des volets roulants ou battants motorisés, visibles dans Home Assistant.
-- Une météo qui donne des prévisions heure par heure.
-- Un thermomètre par pièce, de préférence.
-- La surface des vitres et leur orientation : [le guide](docs/GUIDE.md) montre comment les trouver.
+## What you need
 
-## Installer
+- Home Assistant 2026.12 or newer.
+- Motorized roller shutters, hinged shutters, blinds or shades, visible in Home Assistant. These pages call them all “shutters”.
+- A weather service that provides hourly forecasts.
+- Ideally, one thermometer per room.
+- The glass area of your windows and their orientation: [the guide](docs/en/GUIDE.md) shows how to find them.
 
-1. Dans **Paramètres, Marketplace**, ajoutez le dépôt depuis un lien : `https://github.com/bf5v448m2b-lang/a-la-fraiche-ha`.
-2. Installez « À la fraîche », puis redémarrez si Home Assistant le demande.
-3. Ajoutez-la dans **Paramètres, Appareils et services**.
+## Install
 
-[Redoux](https://github.com/bf5v448m2b-lang/redoux-ha) chauffe déjà votre maison ? N'installez pas À la fraîche en plus : il contient la même protection.
+[![Open this repository in the Marketplace of your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bf5v448m2b-lang&repository=a-la-fraiche-ha&category=integration)
 
-## Les premiers jours : simulation
+1. In **Settings, Marketplace**, add the repository from a link: `https://github.com/bf5v448m2b-lang/a-la-fraiche-ha`.
+2. Install “Cool Spell (À la fraîche)”, then restart if Home Assistant asks you to.
+3. Add it in **Settings, Devices & services**.
 
-Au départ, aucun volet ne bouge. La page **À la fraîche**, dans le bandeau, montre pour chaque pièce ce que l'intégration ferait. Quand les décisions vous paraissent justes, allumez **Pilotage réel**.
+Does [Warm Spell](https://github.com/bf5v448m2b-lang/redoux-ha) already heat your house? Do not install Cool Spell as well: Warm Spell contains the same protection.
 
-## Limites
+## The first days: simulation
 
-- **Volets ouverts ou fermés seulement.** Aucune position intermédiaire, à cause du vent.
-- **Stores bannes, brise-soleil et tout ce qui craint le vent sont exclus.** L'intégration ne surveille pas le vent.
-- Elle ne gère ni l'ouverture du matin ni la fermeture du soir. Vos automatisations ou vous-même vous en chargez.
-- Elle réduit la chaleur qui entre. Pendant une longue canicule, la limite peut être dépassée malgré les volets fermés.
-- Version bêta : elle n'a pas encore passé un été complet en pilotage réel.
+At first, no shutters move. The **Cool Spell** page, in the sidebar, shows for each room what the integration would do. When the decisions look right to you, turn on **Live control**.
+
+## Limits
+
+- **Shutters are either open or closed.** No intermediate position, because of the wind.
+- **Awnings, exterior venetian blinds and anything else the wind can damage are excluded.** The integration does not monitor the wind.
+- It reduces the heat that comes in. During a long heat wave, the limit may be exceeded even with the shutters closed.
+- Beta version: it has not yet been through a full summer in live control.
+
+## Frequently asked questions
+
+**How do I close my shutters or blinds automatically when it gets hot?**
+Describe your rooms and their windows. The integration works out when the sun reaches each window. It closes the shutter or blind beforehand, only if the room is going to exceed your limit.
+
+**How is this different from an automation that follows the sun?**
+That kind of automation closes the shutters as soon as the sun hits the house. Here, the forecast room temperature decides: on a mild day, the light comes in.
+
+**When should I open the windows at night to cool the house?**
+A message tells you when to open them and when to close them, checked against your thermometers.
+
+**Do I need an account or an online service?**
+No. Everything is calculated in your home, inside Home Assistant.
 
 ## Documentation
 
-- [Le mode d'emploi illustré](docs/GUIDE.md) : installer, régler les notifications, décrire les fenêtres, utiliser les pages.
-- [Le fonctionnement](docs/FONCTIONNEMENT.md) : comment les décisions sont prises.
-- [Le journal des versions](CHANGELOG.md).
+- [The illustrated user guide](docs/en/GUIDE.md): install, set up notifications, describe the windows, use the pages.
+- [How it works](docs/en/HOW_IT_WORKS.md): how decisions are made.
+- [The changelog](CHANGELOG.md).
 
-## Licence
+## License
 
-[MIT](LICENSE) : libre de l'utiliser, de la modifier et de la partager. Elle est fournie sans garantie.
+[MIT](LICENSE): free to use, modify and share. It is provided without warranty.

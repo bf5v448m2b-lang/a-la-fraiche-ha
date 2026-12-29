@@ -1,4 +1,5 @@
 {
+  "title": "À la fraîche",
   "config": {
     "abort": {
       "single_instance_allowed": "Cette intégration est déjà installée.",
@@ -23,7 +24,7 @@
           "zone_ha": "Pièce de Home Assistant"
         },
         "data_description": {
-          "inertie": "Légère : ossature bois, combles. Moyenne : murs isolés par l'intérieur, sol carrelé. Lourde : murs en pierre ou en béton apparents à l'intérieur, dalle épaisse. En cas de doute : moyenne. L'intégration corrige ensuite avec vos mesures.",
+          "inertie": "Légère : ossature bois, combles. Moyenne : murs isolés par l'intérieur, sol carrelé. Lourde : murs en pierre, en brique ou en béton sans isolant côté pièce, dalle épaisse. En cas de doute : moyenne. L'intégration corrige ensuite avec vos mesures.",
           "surface": "La surface de la pièce, à un ou deux mètres carrés près.",
           "zone_ha": "Proposée d'après Redoux, le nom de la pièce ou son thermomètre. Changez-la si besoin."
         },
@@ -46,7 +47,7 @@
           "nuages": "Capteur de nuages",
           "thermometre": "Thermomètre extérieur",
           "climatiseurs": "Climatiseurs",
-          "limite": "Température à ne pas dépasser",
+          "limite": "Température maximale",
           "panneau": "Ajouter une page dans le bandeau latéral"
         },
         "data_description": {
@@ -67,21 +68,21 @@
           "notification": "Téléphone à prévenir",
           "message_creneau": "Prévision du soir",
           "heure_annonce": "Heure de la prévision",
-          "alerte_ouvrir": "Notification pour ouvrir",
-          "alerte_fermer": "Notification pour refermer",
-          "calme": "Désactiver les notifications standards",
+          "alerte_ouvrir": "Notification pour ouvrir les fenêtres",
+          "alerte_fermer": "Notification pour refermer les fenêtres",
+          "calme": "Désactiver les notifications standards à certaines heures",
           "discret": "Remplacer les notifications urgentes par des standards",
-          "sourdine": "Désactiver les notifications urgentes"
+          "sourdine": "Désactiver les notifications urgentes à certaines heures"
         },
         "data_description": {
           "notification": "Sans téléphone, les messages s'affichent seulement dans Home Assistant.",
-          "message_creneau": "Exemple : « Cette nuit : ouvrez à 1 h 15, refermez à 8 h 30. » Elle est envoyée seulement si aérer est utile.",
-          "heure_annonce": "Entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant.",
+          "message_creneau": "Exemple : « Cette nuit : ouvrez les fenêtres à 1 h 15, refermez-les à 8 h 30. » Elle est envoyée seulement si aérer est utile.",
+          "heure_annonce": "Entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant l'heure d'ouvrir.",
           "alerte_ouvrir": "Envoyée quand il fait vraiment plus frais dehors.",
           "alerte_fermer": "Envoyée 30 minutes avant l'heure de refermer. Elle disparaît après 2 heures.",
-          "calme": "Seulement à certaines heures, par exemple la nuit. La prévision du soir est toujours envoyée.",
-          "discret": "Seulement à certaines heures. Vous serez prévenu, mais sans urgence.",
-          "sourdine": "Seulement à certaines heures. Vous ne serez pas prévenu."
+          "calme": "Par exemple la nuit. La prévision du soir est toujours envoyée.",
+          "discret": "Pendant les heures désactivées, vous êtes prévenu quand même, sans urgence.",
+          "sourdine": "Par exemple la nuit."
         }
       },
       "plages": {
@@ -92,19 +93,17 @@
           "calme_fin": "Standards désactivées jusqu'à",
           "sourdine_debut": "Urgentes désactivées de",
           "sourdine_fin": "Urgentes désactivées jusqu'à",
-          "discret_debut": "Urgentes remplacées de",
-          "discret_fin": "Urgentes remplacées jusqu'à",
           "jour": "Ajouter une seconde plage"
         },
         "data_description": {
-          "jour": "Pour remplacer aussi les urgentes en journée, par exemple pendant le travail."
+          "jour": "Pour désactiver aussi les urgentes en journée, par exemple pendant le travail."
         }
       },
       "plage_jour": {
         "title": "La seconde plage",
         "data": {
-          "jour_debut": "Urgentes remplacées aussi de",
-          "jour_fin": "Urgentes remplacées aussi jusqu'à"
+          "jour_debut": "Urgentes désactivées aussi de",
+          "jour_fin": "Urgentes désactivées aussi jusqu'à"
         }
       },
       "avertissement": {
@@ -126,7 +125,7 @@
       "error": {
         "nom_pris": "Une autre pièce porte déjà ce nom.",
         "nom_vide": "Donnez un nom à la pièce.",
-        "obstacle_invalide": "La première hauteur du soleil doit être plus petite que la seconde.",
+        "obstacle_invalide": "La hauteur de « Soleil caché en dessous de » doit être plus petite que celle de « Soleil caché au-dessus de ».",
         "orientation_invalide": "Choisissez une direction, ou tapez un nombre de degrés entre 0 et 360.",
         "volet_pris": "Ce volet est déjà utilisé dans une autre pièce."
       },
@@ -187,7 +186,7 @@
             "zone_ha": "Pièce de Home Assistant"
           },
           "data_description": {
-            "inertie": "Légère : ossature bois, combles. Moyenne : murs isolés par l'intérieur, sol carrelé. Lourde : murs en pierre ou en béton apparents à l'intérieur, dalle épaisse. En cas de doute : moyenne. L'intégration corrige ensuite avec vos mesures.",
+            "inertie": "Légère : ossature bois, combles. Moyenne : murs isolés par l'intérieur, sol carrelé. Lourde : murs en pierre, en brique ou en béton sans isolant côté pièce, dalle épaisse. En cas de doute : moyenne. L'intégration corrige ensuite avec vos mesures.",
             "nom": "Par exemple : Salon.",
             "surface": "La surface de la pièce, à un ou deux mètres carrés près.",
             "thermometre": "Conseillé. Sans lui, la température est estimée d'après les autres pièces ou la météo, et rien n'est appris pour cette pièce.",
@@ -223,7 +222,7 @@
         },
         "state_attributes": {
           "gain": {
-            "name": "Gain attendu (°C)"
+            "name": "Baisse attendue (°C)"
           },
           "piece": {
             "name": "Pièce qui y gagne le plus"
@@ -245,7 +244,10 @@
     },
     "number": {
       "limite": {
-        "name": "Température à ne pas dépasser"
+        "name": "Température maximale"
+      },
+      "soir_apres": {
+        "name": "Décalage de la fermeture du soir"
       }
     },
     "select": {
@@ -258,7 +260,7 @@
         }
       },
       "alerte_ouvrir": {
-        "name": "Notification pour ouvrir",
+        "name": "Notification pour ouvrir les fenêtres",
         "state": {
           "non": "Désactivée",
           "normale": "Standard",
@@ -266,7 +268,7 @@
         }
       },
       "alerte_fermer": {
-        "name": "Notification pour refermer",
+        "name": "Notification pour refermer les fenêtres",
         "state": {
           "non": "Désactivée",
           "normale": "Standard",
@@ -320,7 +322,7 @@
         "name": "Aérer à partir de",
         "state_attributes": {
           "gain": {
-            "name": "Gain attendu (°C)"
+            "name": "Baisse attendue (°C)"
           },
           "piece": {
             "name": "Pièce qui y gagne le plus"
@@ -343,7 +345,7 @@
         "name": "Aérer jusqu'à",
         "state_attributes": {
           "gain": {
-            "name": "Gain attendu (°C)"
+            "name": "Baisse attendue (°C)"
           },
           "piece": {
             "name": "Pièce qui y gagne le plus"
@@ -383,16 +385,37 @@
         "name": "Prévision du soir"
       },
       "calme": {
-        "name": "Désactiver les notifications standards"
+        "name": "Notifications standards à toute heure"
       },
       "discret": {
         "name": "Remplacer les notifications urgentes par des standards"
       },
       "sourdine": {
-        "name": "Désactiver les notifications urgentes"
+        "name": "Notifications urgentes à toute heure"
       },
       "jour": {
         "name": "La seconde plage"
+      },
+      "matin": {
+        "name": "Ouverture du matin"
+      },
+      "soir": {
+        "name": "Fermeture du soir"
+      },
+      "absent": {
+        "name": "Je suis absent"
+      },
+      "refermer": {
+        "name": "Refermer une fois le matin si trop de soleil"
+      },
+      "soir_avant": {
+        "name": "Fermeture du soir avant le coucher du soleil"
+      },
+      "soir_vide": {
+        "name": "Fermeture du soir seulement si personne n'est passé"
+      },
+      "absent_date": {
+        "name": "Arrêter l'absence à une date"
       }
     },
     "time": {
@@ -408,12 +431,6 @@
       "calme_fin": {
         "name": "Standards désactivées jusqu'à"
       },
-      "discret_debut": {
-        "name": "Urgentes remplacées de"
-      },
-      "discret_fin": {
-        "name": "Urgentes remplacées jusqu'à"
-      },
       "sourdine_debut": {
         "name": "Urgentes désactivées de"
       },
@@ -421,10 +438,18 @@
         "name": "Urgentes désactivées jusqu'à"
       },
       "jour_debut": {
-        "name": "Urgentes remplacées aussi de"
+        "name": "Urgentes désactivées aussi de"
       },
       "jour_fin": {
-        "name": "Urgentes remplacées aussi jusqu'à"
+        "name": "Urgentes désactivées aussi jusqu'à"
+      },
+      "ouverture_chambres": {
+        "name": "Ouverture des chambres au plus tôt"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "name": "Retour d'absence"
       }
     }
   },
@@ -434,6 +459,9 @@
     },
     "heure_annonce": {
       "message": "La prévision part entre 17 h et 23 h. Choisissez une heure dans cet intervalle."
+    },
+    "retour_passe": {
+      "message": "Cette date est déjà passée. Choisissez un moment à venir ; pour aujourd'hui, changez d'abord l'heure."
     }
   },
   "issues": {
@@ -456,13 +484,15 @@
       "meteo_sans_heures": "Cette météo ne donne pas de prévisions heure par heure. Choisissez-en une autre.",
       "meteo_trop_courte": "Cette météo donne moins de dix-huit heures de prévisions. Choisissez-en une autre.",
       "nuages_illisibles": "Ce capteur ne donne pas de nombre en ce moment. Choisissez-en un autre, ou laissez le champ vide.",
-      "heure_annonce": "Choisissez une heure entre 17 h et 23 h."
+      "heure_annonce": "Choisissez une heure entre 17 h et 23 h.",
+      "zones_doubles": "Un volet ne peut pas être à la fois en zone vie et en zone chambres."
     },
     "step": {
       "init": {
         "title": "Que voulez-vous changer ?",
         "menu_options": {
           "maison": "La maison",
+          "volets": "Zones des volets et absence",
           "notifications": "Notifications"
         }
       },
@@ -472,7 +502,7 @@
           "nuages": "Capteur de nuages",
           "thermometre": "Thermomètre extérieur",
           "climatiseurs": "Climatiseurs",
-          "limite": "Température à ne pas dépasser",
+          "limite": "Température maximale",
           "panneau": "Ajouter une page dans le bandeau latéral"
         },
         "data_description": {
@@ -493,21 +523,21 @@
           "notification": "Téléphone à prévenir",
           "message_creneau": "Prévision du soir",
           "heure_annonce": "Heure de la prévision",
-          "alerte_ouvrir": "Notification pour ouvrir",
-          "alerte_fermer": "Notification pour refermer",
-          "calme": "Désactiver les notifications standards",
+          "alerte_ouvrir": "Notification pour ouvrir les fenêtres",
+          "alerte_fermer": "Notification pour refermer les fenêtres",
+          "calme": "Désactiver les notifications standards à certaines heures",
           "discret": "Remplacer les notifications urgentes par des standards",
-          "sourdine": "Désactiver les notifications urgentes"
+          "sourdine": "Désactiver les notifications urgentes à certaines heures"
         },
         "data_description": {
           "notification": "Sans téléphone, les messages s'affichent seulement dans Home Assistant.",
-          "message_creneau": "Exemple : « Cette nuit : ouvrez à 1 h 15, refermez à 8 h 30. » Elle est envoyée seulement si aérer est utile.",
-          "heure_annonce": "Entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant.",
+          "message_creneau": "Exemple : « Cette nuit : ouvrez les fenêtres à 1 h 15, refermez-les à 8 h 30. » Elle est envoyée seulement si aérer est utile.",
+          "heure_annonce": "Entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant l'heure d'ouvrir.",
           "alerte_ouvrir": "Envoyée quand il fait vraiment plus frais dehors.",
           "alerte_fermer": "Envoyée 30 minutes avant l'heure de refermer. Elle disparaît après 2 heures.",
-          "calme": "Seulement à certaines heures, par exemple la nuit. La prévision du soir est toujours envoyée.",
-          "discret": "Seulement à certaines heures. Vous serez prévenu, mais sans urgence.",
-          "sourdine": "Seulement à certaines heures. Vous ne serez pas prévenu."
+          "calme": "Par exemple la nuit. La prévision du soir est toujours envoyée.",
+          "discret": "Pendant les heures désactivées, vous êtes prévenu quand même, sans urgence.",
+          "sourdine": "Par exemple la nuit."
         }
       },
       "plages": {
@@ -518,19 +548,33 @@
           "calme_fin": "Standards désactivées jusqu'à",
           "sourdine_debut": "Urgentes désactivées de",
           "sourdine_fin": "Urgentes désactivées jusqu'à",
-          "discret_debut": "Urgentes remplacées de",
-          "discret_fin": "Urgentes remplacées jusqu'à",
           "jour": "Ajouter une seconde plage"
         },
         "data_description": {
-          "jour": "Pour remplacer aussi les urgentes en journée, par exemple pendant le travail."
+          "jour": "Pour désactiver aussi les urgentes en journée, par exemple pendant le travail."
         }
       },
       "plage_jour": {
         "title": "La seconde plage",
         "data": {
-          "jour_debut": "Urgentes remplacées aussi de",
-          "jour_fin": "Urgentes remplacées aussi jusqu'à"
+          "jour_debut": "Urgentes désactivées aussi de",
+          "jour_fin": "Urgentes désactivées aussi jusqu'à"
+        }
+      },
+      "volets": {
+        "title": "Zones des volets et absence",
+        "description": "Un volet hors des zones vie et chambres n'est ni ouvert le matin ni fermé le soir. Les fonctions s'allument sur la page Réglages.",
+        "data": {
+          "zone_vie": "Zone vie",
+          "zone_chambres": "Zone chambres",
+          "zone_absent": "Zone absent",
+          "personnes": "Personnes à suivre"
+        },
+        "data_description": {
+          "zone_vie": "Ouverts le matin à l'heure de la zone vie, fermés le soir.",
+          "zone_chambres": "Ouverts le matin à leur propre heure, fermés le soir.",
+          "zone_absent": "Fermés et non ouverts pendant une absence. Les autres continuent comme d'habitude.",
+          "personnes": "Vous êtes compté absent quand elles sont toutes parties depuis 30 minutes. Vide : seul l'interrupteur « Je suis absent » compte."
         }
       }
     }

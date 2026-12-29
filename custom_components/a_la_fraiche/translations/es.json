@@ -1,0 +1,616 @@
+{
+  "title": "A la fresca",
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Esta integración ya está instalada.",
+      "utiliser_redoux": "No se ha instalado nada. La protección contra el calor se ajusta en Veranillo, en la página Persianas."
+    },
+    "create_entry": {
+      "default": "Todo listo, en simulación: ninguna persiana se moverá. Añade tus habitaciones y sus ventanas con «Añadir una habitación». Cuando las decisiones te convenzan, activa «Control real».",
+      "reprise": "Todo listo, en simulación: ninguna persiana se moverá. Tus habitaciones vienen de Veranillo; revisa sus ventanas. Cuando las decisiones te convenzan, activa «Control real»."
+    },
+    "error": {
+      "meteo_muette": "Este servicio meteorológico no ha respondido. Espera unos minutos y vuelve a intentarlo, o elige otro.",
+      "meteo_sans_heures": "Este servicio meteorológico no da previsiones hora a hora. Elige otro.",
+      "meteo_trop_courte": "Este servicio meteorológico da menos de dieciocho horas de previsión. Elige otro.",
+      "nuages_illisibles": "Este sensor no da ningún número ahora mismo. Elige otro, o deja el campo vacío.",
+      "heure_annonce": "Elige una hora entre las 17:00 y las 23:00."
+    },
+    "step": {
+      "piece_redoux": {
+        "data": {
+          "inertie": "Inercia térmica",
+          "surface": "Superficie",
+          "zone_ha": "Área de Home Assistant"
+        },
+        "data_description": {
+          "inertie": "Ligera: estructura de madera, buhardillas. Media: paredes aisladas por dentro, suelo de baldosa. Pesada: paredes de piedra, ladrillo u hormigón sin aislante por dentro, losa gruesa. Si dudas: media. Después, la integración lo ajusta con tus mediciones.",
+          "surface": "La superficie de la habitación, con uno o dos metros cuadrados de margen.",
+          "zone_ha": "Propuesta según Veranillo, el nombre de la habitación o su termómetro. Cámbiala si hace falta."
+        },
+        "description": "Veranillo ya tiene el termómetro y las ventanas de esta habitación (número de ventanas: {fenetres}). Faltan dos datos.",
+        "title": "{piece} ({rang} de {total})"
+      },
+      "redoux": {
+        "data": {
+          "pieces": "Habitaciones que quieres importar"
+        },
+        "data_description": {
+          "pieces": "Desmárcalas todas si prefieres describir tus habitaciones más adelante."
+        },
+        "description": "Veranillo está instalado y ya conoce tus habitaciones, sus ventanas y sus persianas. Puedes importarlas aquí. En Veranillo no cambia nada.",
+        "title": "Importar las habitaciones de Veranillo"
+      },
+      "user": {
+        "data": {
+          "meteo": "Servicio meteorológico",
+          "nuages": "Sensor de nubes",
+          "thermometre": "Termómetro exterior",
+          "climatiseurs": "Aires acondicionados",
+          "limite": "Temperatura máxima",
+          "panneau": "Añadir una página en la barra lateral"
+        },
+        "data_description": {
+          "meteo": "Debe dar previsiones hora a hora. La integración lo comprueba al confirmar.",
+          "nuages": "Opcional. Un sensor en porcentaje: 0 para cielo despejado, 100 para cielo cubierto.",
+          "thermometre": "Opcional. Mejor a la sombra. Sin él, bastan las previsiones.",
+          "climatiseurs": "Opcional. Mientras uno de ellos esté enfriando, y durante las 12 horas siguientes, no se aconseja abrir las ventanas.",
+          "limite": "La misma para toda la casa. Podrás cambiarla en cualquier momento.",
+          "panneau": "Toda la casa en una pantalla."
+        },
+        "description": "La integración prevé la temperatura de cada habitación para los próximos dos días. Si una habitación va a calentarse demasiado, cierra las persianas necesarias antes de que llegue el sol. Si no, deja entrar la luz.\n\nEmpieza en simulación: ninguna persiana se mueve hasta que tú lo decidas.\n\nNo controla los toldos, las venecianas exteriores ni nada que el viento pueda dañar.",
+        "title": "La casa"
+      },
+      "notifications": {
+        "title": "Notificaciones",
+        "description": "Puedes recibir:\n\n- **la previsión de la noche**: la hora de abrir y la de cerrar, con antelación;\n- **una notificación en el momento justo**, para abrir y luego para cerrar.\n\nUna notificación **normal** llega como las demás. Una notificación **urgente** se muestra incluso con un modo de concentración activado.",
+        "data": {
+          "notification": "Teléfono que recibe los avisos",
+          "message_creneau": "Previsión de la noche",
+          "heure_annonce": "Hora de la previsión",
+          "alerte_ouvrir": "Notificación para abrir las ventanas",
+          "alerte_fermer": "Notificación para cerrar las ventanas",
+          "calme": "Desactivar las notificaciones normales a ciertas horas",
+          "discret": "Sustituir las notificaciones urgentes por normales",
+          "sourdine": "Desactivar las notificaciones urgentes a ciertas horas"
+        },
+        "data_description": {
+          "notification": "Sin teléfono, los mensajes solo se muestran en Home Assistant.",
+          "message_creneau": "Ejemplo: «Esta noche: abre las ventanas a la 1:15 y ciérralas a las 8:30». Solo se envía si ventilar es útil.",
+          "heure_annonce": "Entre las 17:00 y las 23:00. Si hay que abrir antes, se envía 30 minutos antes de la hora de abrir.",
+          "alerte_ouvrir": "Se envía cuando de verdad hace más fresco fuera.",
+          "alerte_fermer": "Se envía 30 minutos antes de la hora de cerrar. Desaparece pasadas 2 horas.",
+          "calme": "Por ejemplo, de noche. La previsión de la noche se envía siempre.",
+          "discret": "Durante las horas desactivadas recibes el aviso igualmente, pero sin urgencia.",
+          "sourdine": "Por ejemplo, de noche."
+        }
+      },
+      "plages": {
+        "title": "Elegir las horas",
+        "description": "Podrás cambiarlas en cualquier momento en la página «A la fresca».",
+        "data": {
+          "calme_debut": "Normales desactivadas desde",
+          "calme_fin": "Normales desactivadas hasta",
+          "sourdine_debut": "Urgentes desactivadas desde",
+          "sourdine_fin": "Urgentes desactivadas hasta",
+          "jour": "Añadir una segunda franja"
+        },
+        "data_description": {
+          "jour": "Para desactivar también las urgentes durante el día, por ejemplo en horas de trabajo."
+        }
+      },
+      "plage_jour": {
+        "title": "La segunda franja",
+        "data": {
+          "jour_debut": "Urgentes desactivadas también desde",
+          "jour_fin": "Urgentes desactivadas también hasta"
+        }
+      },
+      "avertissement": {
+        "title": "Veranillo ya está instalado",
+        "description": "Veranillo ya incluye la protección contra el calor y los consejos de ventilación. **No uses los dos en la misma casa.**\n\nEn Veranillo:\n\n1. Abre **Veranillo** en la barra lateral y luego **Ajustes**.\n2. En **Funciones**, activa **Persianas**.\n3. En la página **Persianas**, activa **Protección solar**.\n\nSigue aquí solo si Veranillo no controla tu calefacción.",
+        "menu_options": {
+          "utiliser_redoux": "Usar Veranillo",
+          "continuer": "Continuar de todos modos"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "piece": {
+      "abort": {
+        "reconfigure_successful": "Guardado."
+      },
+      "entry_type": "Hab.",
+      "error": {
+        "nom_pris": "Ya hay otra habitación con este nombre.",
+        "nom_vide": "Ponle un nombre a la habitación.",
+        "obstacle_invalide": "La altura de «Sol tapado por debajo de» debe ser menor que la de «Sol tapado por encima de».",
+        "orientation_invalide": "Elige una dirección, o escribe un número de grados entre 0 y 360.",
+        "volet_pris": "Esta persiana ya se usa en otra habitación."
+      },
+      "initiate_flow": {
+        "reconfigure": "Modificar la habitación",
+        "user": "Añadir una habitación"
+      },
+      "step": {
+        "fenetre": {
+          "data": {
+            "autre": "Añadir otra ventana después",
+            "emplacement": "Ubicación",
+            "orientation": "Orientación",
+            "piloter": "Controlar esta persiana",
+            "supprimer": "Eliminar esta ventana",
+            "surface_vitree": "Superficie acristalada",
+            "volet": "Persiana"
+          },
+          "data_description": {
+            "autre": "Marca la casilla si la habitación tiene una ventana en otra pared, o con otra persiana.",
+            "emplacement": "Una ventana de tejado recibe mucho más sol en verano.",
+            "orientation": "La dirección hacia la que miras desde dentro, de frente a la ventana. También puedes escribir grados: 0 para el norte, 90 para el este, 180 para el sur, 270 para el oeste.",
+            "piloter": "Si la desmarcas, la integración no mueve nunca esta persiana: solo tiene en cuenta su posición.",
+            "supprimer": "La ventana se elimina al confirmar.",
+            "surface_vitree": "Ancho por alto del cristal, sin el marco. Suma los cristales de la misma pared que comparten persiana.",
+            "volet": "Déjalo vacío si esta ventana no tiene persiana: el sol que entra por ella cuenta igualmente. Los toldos, las puertas y los garajes no aparecen en la lista. No elijas nada que el viento pueda dañar."
+          },
+          "description": "Ventanas ya descritas en esta habitación: {nombre}. Una persiana que cubre varias ventanas se puede elegir varias veces.",
+          "sections": {
+            "obstacle": {
+              "data": {
+                "hauteur_max": "Sol tapado por encima de",
+                "hauteur_min": "Sol tapado por debajo de"
+              },
+              "data_description": {
+                "hauteur_max": "Para un balcón o un alero: altura del sol, en grados, a partir de la cual el cristal queda a la sombra.",
+                "hauteur_min": "Para una casa o unos árboles enfrente: altura del sol, en grados, a partir de la cual pasa por encima. 0 es el horizonte, 90 es la vertical."
+              },
+              "description": "Opcional: déjalo vacío si nada tapa el sol.",
+              "name": "Obstáculo frente a la ventana"
+            }
+          },
+          "title": "{piece}: una ventana"
+        },
+        "fenetre_choix": {
+          "data": {
+            "fenetre": "Ventana"
+          },
+          "description": "Cada línea indica la superficie acristalada, la orientación en grados y la persiana.",
+          "title": "¿Qué ventana?"
+        },
+        "piece": {
+          "data": {
+            "inertie": "Inercia térmica",
+            "nom": "Nombre de la habitación",
+            "surface": "Superficie",
+            "thermometre": "Termómetro",
+            "zone_ha": "Área de Home Assistant"
+          },
+          "data_description": {
+            "inertie": "Ligera: estructura de madera, buhardillas. Media: paredes aisladas por dentro, suelo de baldosa. Pesada: paredes de piedra, ladrillo u hormigón sin aislante por dentro, losa gruesa. Si dudas: media. Después, la integración lo ajusta con tus mediciones.",
+            "nom": "Por ejemplo: Salón.",
+            "surface": "La superficie de la habitación, con uno o dos metros cuadrados de margen.",
+            "thermometre": "Recomendado. Sin él, la temperatura se estima a partir de las demás habitaciones o de las previsiones, y la integración no aprende nada de esta habitación.",
+            "zone_ha": "El área de Home Assistant para esta habitación. Al añadirla, déjalo vacío para usar el área con el mismo nombre o, si no, la del termómetro. Podrás cambiarla después."
+          },
+          "title": "La habitación"
+        },
+        "reconfigure": {
+          "menu_options": {
+            "fenetre": "Añadir una ventana",
+            "fenetre_choix": "Modificar o eliminar una ventana",
+            "piece": "Modificar la habitación"
+          },
+          "title": "¿Qué quieres cambiar?"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "aerer": {
+        "name": "Ventilar",
+        "state": {
+          "off": "Innecesario",
+          "on": "Abrir las ventanas"
+        }
+      },
+      "moment_aerer": {
+        "name": "Es el momento de ventilar",
+        "state": {
+          "off": "No",
+          "on": "Sí"
+        },
+        "state_attributes": {
+          "gain": {
+            "name": "Bajada prevista (°C)"
+          },
+          "piece": {
+            "name": "Habitación que más se refresca"
+          },
+          "minimum_dehors": {
+            "name": "Mínima fuera (°C)"
+          },
+          "par_piece": {
+            "name": "Detalle por habitación"
+          },
+          "intemperie": {
+            "name": "Lluvia, tormenta o viento"
+          },
+          "explication": {
+            "name": "Explicación"
+          }
+        }
+      }
+    },
+    "number": {
+      "limite": {
+        "name": "Temperatura máxima"
+      },
+      "soir_apres": {
+        "name": "Desfase del cierre nocturno"
+      }
+    },
+    "select": {
+      "priorite": {
+        "name": "Prioridad",
+        "state": {
+          "equilibre": "Equilibrio",
+          "fraicheur": "Frescor",
+          "lumiere": "Luz"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Notificación para abrir las ventanas",
+        "state": {
+          "non": "Desactivada",
+          "normale": "Normal",
+          "urgente": "Urgente"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Notificación para cerrar las ventanas",
+        "state": {
+          "non": "Desactivada",
+          "normale": "Normal",
+          "urgente": "Urgente"
+        }
+      }
+    },
+    "sensor": {
+      "etat": {
+        "name": "Estado",
+        "state": {
+          "reel": "Real",
+          "simulation": "Simulación"
+        },
+        "state_attributes": {
+          "sans_commande": {
+            "name": "Por qué no se acciona nada"
+          },
+          "volets": {
+            "name": "Persianas"
+          },
+          "derniere_decision": {
+            "name": "Última decisión"
+          }
+        }
+      },
+      "maximum_prevu": {
+        "name": "Máxima prevista",
+        "state_attributes": {
+          "avec_protection": {
+            "name": "Con protección"
+          },
+          "raison": {
+            "name": "Motivo"
+          },
+          "sans_protection": {
+            "name": "Sin protección"
+          },
+          "volets_a_fermer": {
+            "name": "Persianas por cerrar"
+          },
+          "actuelle": {
+            "name": "Temperatura actual"
+          },
+          "volets": {
+            "name": "Persianas"
+          }
+        }
+      },
+      "aerer_debut": {
+        "name": "Ventilar desde",
+        "state_attributes": {
+          "gain": {
+            "name": "Bajada prevista (°C)"
+          },
+          "piece": {
+            "name": "Habitación que más se refresca"
+          },
+          "minimum_dehors": {
+            "name": "Mínima fuera (°C)"
+          },
+          "par_piece": {
+            "name": "Detalle por habitación"
+          },
+          "intemperie": {
+            "name": "Lluvia, tormenta o viento"
+          },
+          "explication": {
+            "name": "Explicación"
+          }
+        }
+      },
+      "aerer_fin": {
+        "name": "Ventilar hasta",
+        "state_attributes": {
+          "gain": {
+            "name": "Bajada prevista (°C)"
+          },
+          "piece": {
+            "name": "Habitación que más se refresca"
+          },
+          "minimum_dehors": {
+            "name": "Mínima fuera (°C)"
+          },
+          "par_piece": {
+            "name": "Detalle por habitación"
+          },
+          "intemperie": {
+            "name": "Lluvia, tormenta o viento"
+          },
+          "explication": {
+            "name": "Explicación"
+          }
+        }
+      }
+    },
+    "switch": {
+      "aeration": {
+        "name": "Consejos de ventilación"
+      },
+      "anticiper": {
+        "name": "Anticiparse al calor intenso"
+      },
+      "isolation": {
+        "name": "Aislamiento nocturno"
+      },
+      "pilotage_reel": {
+        "name": "Control real"
+      },
+      "protection": {
+        "name": "Protección solar"
+      },
+      "message_creneau": {
+        "name": "Previsión de la noche"
+      },
+      "calme": {
+        "name": "Notificaciones normales a cualquier hora"
+      },
+      "discret": {
+        "name": "Sustituir las notificaciones urgentes por normales"
+      },
+      "sourdine": {
+        "name": "Notificaciones urgentes a cualquier hora"
+      },
+      "jour": {
+        "name": "La segunda franja"
+      },
+      "matin": {
+        "name": "Apertura de la mañana"
+      },
+      "soir": {
+        "name": "Cierre nocturno"
+      },
+      "absent": {
+        "name": "Estoy ausente"
+      },
+      "refermer": {
+        "name": "Volver a cerrar una vez por la mañana si hay demasiado sol"
+      },
+      "soir_avant": {
+        "name": "Cierre nocturno antes de la puesta de sol"
+      },
+      "soir_vide": {
+        "name": "Cierre nocturno solo si nadie ha pasado por casa"
+      },
+      "absent_date": {
+        "name": "Terminar la ausencia en una fecha"
+      }
+    },
+    "time": {
+      "ouverture": {
+        "name": "No abrir antes de"
+      },
+      "heure_annonce": {
+        "name": "Hora de la previsión"
+      },
+      "calme_debut": {
+        "name": "Normales desactivadas desde"
+      },
+      "calme_fin": {
+        "name": "Normales desactivadas hasta"
+      },
+      "sourdine_debut": {
+        "name": "Urgentes desactivadas desde"
+      },
+      "sourdine_fin": {
+        "name": "Urgentes desactivadas hasta"
+      },
+      "jour_debut": {
+        "name": "Urgentes desactivadas también desde"
+      },
+      "jour_fin": {
+        "name": "Urgentes desactivadas también hasta"
+      },
+      "ouverture_chambres": {
+        "name": "No abrir los dormitorios antes de"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "name": "Vuelta a casa"
+      }
+    }
+  },
+  "exceptions": {
+    "autre_pilote": {
+      "message": "Otro sistema ya controla las persianas de verdad. Ponlo primero en simulación y luego activa este interruptor."
+    },
+    "heure_annonce": {
+      "message": "La previsión se envía entre las 17:00 y las 23:00. Elige una hora dentro de ese intervalo."
+    },
+    "retour_passe": {
+      "message": "Esta fecha ya ha pasado. Elige un momento futuro; para hoy, cambia primero la hora."
+    }
+  },
+  "issues": {
+    "autre_pilote": {
+      "description": "Otro sistema ha empezado a controlar las persianas de verdad. Para evitar dos órdenes contradictorias, esta integración ha vuelto a simulación. Pon el otro sistema en simulación, o apaga aquí el interruptor «Control real».",
+      "title": "Dos sistemas quieren controlar las persianas"
+    },
+    "meteo_absente": {
+      "description": "Hace más de tres horas que no se puede leer ninguna previsión hora a hora. Sin previsiones, no se cerrará ninguna persiana más. Comprueba si tu servicio meteorológico aparece en Home Assistant, o elige otro con el botón «Configurar» de la integración.",
+      "title": "Las previsiones meteorológicas no responden"
+    },
+    "volet_sans_reponse": {
+      "description": "La persiana «{volet}» no se ha movido tras dos órdenes. La integración no volverá a intentarlo hoy. Prueba a accionarla desde Home Assistant: si no responde, revisa su alimentación y su conexión por radio. Este mensaje desaparece en cuanto la persiana se mueva.",
+      "title": "Una persiana no responde: {volet}"
+    }
+  },
+  "options": {
+    "error": {
+      "meteo_muette": "Este servicio meteorológico no ha respondido. Espera unos minutos y vuelve a intentarlo, o elige otro.",
+      "meteo_sans_heures": "Este servicio meteorológico no da previsiones hora a hora. Elige otro.",
+      "meteo_trop_courte": "Este servicio meteorológico da menos de dieciocho horas de previsión. Elige otro.",
+      "nuages_illisibles": "Este sensor no da ningún número ahora mismo. Elige otro, o deja el campo vacío.",
+      "heure_annonce": "Elige una hora entre las 17:00 y las 23:00.",
+      "zones_doubles": "Una persiana no puede estar a la vez en la zona de día y en la zona de noche."
+    },
+    "step": {
+      "init": {
+        "title": "¿Qué quieres cambiar?",
+        "menu_options": {
+          "maison": "La casa",
+          "volets": "Zonas de las persianas y ausencia",
+          "notifications": "Notificaciones"
+        }
+      },
+      "maison": {
+        "data": {
+          "meteo": "Servicio meteorológico",
+          "nuages": "Sensor de nubes",
+          "thermometre": "Termómetro exterior",
+          "climatiseurs": "Aires acondicionados",
+          "limite": "Temperatura máxima",
+          "panneau": "Añadir una página en la barra lateral"
+        },
+        "data_description": {
+          "meteo": "Debe dar previsiones hora a hora. La integración lo comprueba al confirmar.",
+          "nuages": "Opcional. Un sensor en porcentaje: 0 para cielo despejado, 100 para cielo cubierto.",
+          "thermometre": "Opcional. Mejor a la sombra. Sin él, bastan las previsiones.",
+          "climatiseurs": "Opcional. Mientras uno de ellos esté enfriando, y durante las 12 horas siguientes, no se aconseja abrir las ventanas.",
+          "limite": "La misma para toda la casa. Podrás cambiarla en cualquier momento.",
+          "panneau": "Toda la casa en una pantalla."
+        },
+        "description": "Las habitaciones y las ventanas se modifican desde la página de la integración, en la línea de cada habitación.",
+        "title": "La casa"
+      },
+      "notifications": {
+        "title": "Notificaciones",
+        "description": "Puedes recibir:\n\n- **la previsión de la noche**: la hora de abrir y la de cerrar, con antelación;\n- **una notificación en el momento justo**, para abrir y luego para cerrar.\n\nUna notificación **normal** llega como las demás. Una notificación **urgente** se muestra incluso con un modo de concentración activado.",
+        "data": {
+          "notification": "Teléfono que recibe los avisos",
+          "message_creneau": "Previsión de la noche",
+          "heure_annonce": "Hora de la previsión",
+          "alerte_ouvrir": "Notificación para abrir las ventanas",
+          "alerte_fermer": "Notificación para cerrar las ventanas",
+          "calme": "Desactivar las notificaciones normales a ciertas horas",
+          "discret": "Sustituir las notificaciones urgentes por normales",
+          "sourdine": "Desactivar las notificaciones urgentes a ciertas horas"
+        },
+        "data_description": {
+          "notification": "Sin teléfono, los mensajes solo se muestran en Home Assistant.",
+          "message_creneau": "Ejemplo: «Esta noche: abre las ventanas a la 1:15 y ciérralas a las 8:30». Solo se envía si ventilar es útil.",
+          "heure_annonce": "Entre las 17:00 y las 23:00. Si hay que abrir antes, se envía 30 minutos antes de la hora de abrir.",
+          "alerte_ouvrir": "Se envía cuando de verdad hace más fresco fuera.",
+          "alerte_fermer": "Se envía 30 minutos antes de la hora de cerrar. Desaparece pasadas 2 horas.",
+          "calme": "Por ejemplo, de noche. La previsión de la noche se envía siempre.",
+          "discret": "Durante las horas desactivadas recibes el aviso igualmente, pero sin urgencia.",
+          "sourdine": "Por ejemplo, de noche."
+        }
+      },
+      "plages": {
+        "title": "Elegir las horas",
+        "description": "Podrás cambiarlas en cualquier momento en la página «A la fresca».",
+        "data": {
+          "calme_debut": "Normales desactivadas desde",
+          "calme_fin": "Normales desactivadas hasta",
+          "sourdine_debut": "Urgentes desactivadas desde",
+          "sourdine_fin": "Urgentes desactivadas hasta",
+          "jour": "Añadir una segunda franja"
+        },
+        "data_description": {
+          "jour": "Para desactivar también las urgentes durante el día, por ejemplo en horas de trabajo."
+        }
+      },
+      "plage_jour": {
+        "title": "La segunda franja",
+        "data": {
+          "jour_debut": "Urgentes desactivadas también desde",
+          "jour_fin": "Urgentes desactivadas también hasta"
+        }
+      },
+      "volets": {
+        "title": "Zonas de las persianas y ausencia",
+        "description": "Una persiana fuera de las zonas de día y de noche no se abre por la mañana ni se cierra por la noche. Las funciones se activan en la página Ajustes de A la fresca.",
+        "data": {
+          "zone_vie": "Zona de día",
+          "zone_chambres": "Zona de noche",
+          "zone_absent": "Zona de ausencia",
+          "personnes": "Personas que se tienen en cuenta"
+        },
+        "data_description": {
+          "zone_vie": "Se abren por la mañana a la hora de la zona de día y se cierran por la noche.",
+          "zone_chambres": "Se abren por la mañana a su propia hora y se cierran por la noche.",
+          "zone_absent": "Se cierran y no se abren durante una ausencia. Las demás siguen como siempre.",
+          "personnes": "Si ninguna está en casa desde hace 30 minutos, se te considera ausente. Si lo dejas vacío, solo cuenta el interruptor «Estoy ausente»."
+        }
+      }
+    }
+  },
+  "selector": {
+    "emplacement": {
+      "options": {
+        "facade": "En fachada",
+        "toit": "En el tejado"
+      }
+    },
+    "inertie": {
+      "options": {
+        "legere": "Ligera",
+        "lourde": "Pesada",
+        "moyenne": "Media"
+      }
+    },
+    "orientation": {
+      "options": {
+        "e": "Este",
+        "n": "Norte",
+        "ne": "Noreste",
+        "no": "Noroeste",
+        "o": "Oeste",
+        "s": "Sur",
+        "se": "Sureste",
+        "so": "Suroeste"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Desactivada",
+        "normale": "Normal",
+        "urgente": "Urgente"
+      }
+    }
+  }
+}

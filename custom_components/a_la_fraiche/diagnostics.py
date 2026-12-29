@@ -5,7 +5,7 @@ from . import coeur, maison
 from .const import ENTITE_AUTRE_PILOTE
 
 # La météo porte souvent le nom de la commune.
-A_MASQUER = {"latitude", "longitude", "notification", "meteo", "entite"}
+A_MASQUER = {"latitude", "longitude", "notification", "meteo", "entite", "personnes"}
 
 
 async def async_get_config_entry_diagnostics(hass, entry):

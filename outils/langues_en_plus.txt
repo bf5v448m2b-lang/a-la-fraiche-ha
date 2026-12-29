@@ -1,0 +1,53 @@
+lundi
+mardi
+mercredi
+jeudi
+vendredi
+samedi
+dimanche
+aujourd'hui
+Aujourd'hui
+demain
+Ouverts
+Matin
+Soir
+Absence
+Retour
+Notifications
+À
+Fermés de {0} à {1}
+Fermés demain de {0} à {1}
+{0} d'après la météo
+C'est le moment d'ouvrir les fenêtres : {0} dehors, {1} dans la pièce « {2} ». Refermez vers {3}.
+C'est le moment d'ouvrir les fenêtres : {0} dehors d'après la météo, {1} dans la pièce « {2} ». Refermez vers {3}.
+Si vos fenêtres sont ouvertes, refermez-les maintenant : la maison est assez fraîche.
+Si vos fenêtres sont ouvertes, refermez-les maintenant : l'air extérieur ne rafraîchit plus la maison.
+Si vos fenêtres sont ouvertes, refermez-les avant {0} : la maison sera assez fraîche.
+Si vos fenêtres sont ouvertes, refermez-les avant {0} : dehors, il fera bientôt plus chaud que chez vous.
+N'ouvrez pas les fenêtres avant {0} : dehors, il fait encore plus chaud que dedans.
+N'ouvrez pas les fenêtres avant {0} : dehors, il ne fait pas encore assez frais.
+Si vous préférez ne pas vous relever : ouvrir à {0} convient aussi, la pièce perd autant de degrés.
+Si vous préférez ne pas vous relever : ouvrir à {0} convient aussi, la pièce perd presque autant de degrés.
+Si vous préférez ne pas vous relever : ouvrir à {0} convient aussi, la pièce perd {1} au lieu de {2}.
+Sans tenir compte de {0} : ces pièces n'ont pas été aérées ces dernières nuits.
+Sans tenir compte de {0} : cette pièce n'a pas été aérée ces dernières nuits.
+en simulation, {0}
+{0} à cause de la forte chaleur annoncée
+{0} avec la priorité Fraîcheur
+{0} avec la priorité Lumière
+A fermé « {0} » : {1}.
+A ouvert « {0} » : {1}.
+A rouvert « {0} » : {1}.
+Aurait fermé « {0} » : {1}.
+Aurait ouvert « {0} » : {1}.
+Aurait rouvert « {0} » : {1}.
+« {0} » n'est pas encore fermé : second et dernier essai.
+« {0} » n'est pas encore ouvert : second et dernier essai.
+« {0} » n'est pas encore rouvert : second et dernier essai.
+« {0} » manœuvré par vous ou par une automatisation : on n'y touche plus jusqu'à la fin de ce passage du soleil.
+« {0} » manœuvré par vous ou par une automatisation : on n'y touche plus pendant deux heures.
+« {0} » manœuvré par vous ou par une automatisation : on n'y touche plus jusqu'à la fin de ce passage du soleil, sauf s'il faut le refermer une fois à cause du soleil.
+« {0} » manœuvré par vous ou par une automatisation : on n'y touche plus pendant deux heures, sauf s'il faut le refermer une fois à cause du soleil.
+Pas de fermeture ce soir : un volet a été bougé à la main aujourd'hui.
+Pas de fermeture ce soir : une personne suivie était à la maison aujourd'hui.
+**{0}** : {1}

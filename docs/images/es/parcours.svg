@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 394" width="360" height="394" role="img" font-family="sans-serif">
+<title>De la instalación al control real</title>
+<desc>Cinco pasos: instalar, responder al asistente, describir las habitaciones y las ventanas, observar unos días sin que se mueva ninguna persiana, y activar el control real.</desc>
+<style>
+.fond{fill:#F7F7F5}.carte{fill:#FFFFFF;stroke:#8A8A8A}.t{fill:#222222}.d{fill:#555555}.axe{stroke:#8A8A8A}.bleu{fill:#1D6FB8}.tb{fill:#1D6FB8}.orange{fill:#C2410C}.to{fill:#C2410C}.pale{fill:#CFE6F7}.chaud{fill:#FBE3CF}.gris{fill:#DDDDDD}.blanc{fill:#FFFFFF}
+@media (prefers-color-scheme:dark){.fond{fill:#1F2226}.carte{fill:#2A2E33;stroke:#8F959C}.t{fill:#F1F1F1}.d{fill:#C4C8CC}.axe{stroke:#8F959C}.bleu{fill:#7CBCF2}.tb{fill:#7CBCF2}.orange{fill:#FF9A62}.to{fill:#FF9A62}.pale{fill:#35536B}.chaud{fill:#5E4030}.gris{fill:#4A4F55}.blanc{fill:#1F2226}}
+</style>
+<rect class="fond" width="360" height="394" rx="14"/>
+<text x="180" y="30" font-size="19" text-anchor="middle" class="t" font-weight="bold">Los cinco pasos</text>
+<rect class="carte" x="14" y="46" width="332" height="56" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="40" cy="74" r="12"/>
+<text x="40" y="79" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">1</text>
+<text x="64" y="70" font-size="15" text-anchor="start" class="t" font-weight="bold">Instalar</text>
+<text x="64" y="89" font-size="12" text-anchor="start" class="d">desde Marketplace</text>
+<text x="334" y="70" font-size="12" text-anchor="end" class="d">5 min</text>
+<path class="axe" d="M40 102V114" fill="none" stroke-width="2"/>
+<rect class="carte" x="14" y="114" width="332" height="56" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="40" cy="142" r="12"/>
+<text x="40" y="147" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">2</text>
+<text x="64" y="138" font-size="15" text-anchor="start" class="t" font-weight="bold">Responder al asistente</text>
+<text x="64" y="157" font-size="12" text-anchor="start" class="d">casa y luego notificaciones</text>
+<text x="334" y="138" font-size="12" text-anchor="end" class="d">5 min</text>
+<path class="axe" d="M40 170V182" fill="none" stroke-width="2"/>
+<rect class="carte" x="14" y="182" width="332" height="56" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="40" cy="210" r="12"/>
+<text x="40" y="215" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">3</text>
+<text x="64" y="206" font-size="12.9" text-anchor="start" class="t" font-weight="bold">Describir tus habitaciones</text>
+<text x="64" y="225" font-size="12" text-anchor="start" class="d">superficie, cristales, orientación, persianas</text>
+<text x="334" y="206" font-size="11.3" text-anchor="end" class="d">2 min por ventana</text>
+<path class="axe" d="M40 238V250" fill="none" stroke-width="2"/>
+<rect class="carte" x="14" y="250" width="332" height="56" rx="10" stroke-width="1.5"/>
+<circle class="bleu" cx="40" cy="278" r="12"/>
+<text x="40" y="283" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">4</text>
+<text x="64" y="274" font-size="15" text-anchor="start" class="t" font-weight="bold">Observar</text>
+<text x="64" y="293" font-size="12" text-anchor="start" class="d">no se mueve ninguna persiana</text>
+<text x="334" y="274" font-size="12" text-anchor="end" class="d">unos días</text>
+<path class="axe" d="M40 306V318" fill="none" stroke-width="2"/>
+<rect class="carte" x="14" y="318" width="332" height="56" rx="10" stroke-width="1.5"/>
+<circle class="orange" cx="40" cy="346" r="12"/>
+<text x="40" y="351" font-size="14" text-anchor="middle" class="blanc" font-weight="bold">5</text>
+<text x="64" y="342" font-size="15" text-anchor="start" class="t" font-weight="bold">Activar «Control real»</text>
+<text x="64" y="361" font-size="12" text-anchor="start" class="d">las persianas se mueven</text>
+<text x="334" y="342" font-size="12" text-anchor="end" class="d"></text>
+</svg>

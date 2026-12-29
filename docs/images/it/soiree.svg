@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 352" width="360" height="352" role="img" font-family="sans-serif">
+<title>Una serata tipo</title>
+<desc>Come si svolge una notte. Alle 21:00, la previsione indica i due orari. Alle 22:15, una notifica dice di aprire, dopo la verifica delle temperature. Alle 7:00, una notifica dice di richiudere entro le 7:30. Scompare alle 9:00.</desc>
+<style>
+.fond{fill:#F7F7F5}.carte{fill:#FFFFFF;stroke:#8A8A8A}.t{fill:#222222}.d{fill:#555555}.axe{stroke:#8A8A8A}.bleu{fill:#1D6FB8}.tb{fill:#1D6FB8}.orange{fill:#C2410C}.to{fill:#C2410C}.pale{fill:#CFE6F7}.chaud{fill:#FBE3CF}.gris{fill:#DDDDDD}.blanc{fill:#FFFFFF}
+@media (prefers-color-scheme:dark){.fond{fill:#1F2226}.carte{fill:#2A2E33;stroke:#8F959C}.t{fill:#F1F1F1}.d{fill:#C4C8CC}.axe{stroke:#8F959C}.bleu{fill:#7CBCF2}.tb{fill:#7CBCF2}.orange{fill:#FF9A62}.to{fill:#FF9A62}.pale{fill:#35536B}.chaud{fill:#5E4030}.gris{fill:#4A4F55}.blanc{fill:#1F2226}}
+</style>
+<rect class="fond" width="360" height="352" rx="14"/>
+<text x="180" y="30" font-size="18" text-anchor="middle" class="t" font-weight="bold">Una notte d'estate, tre messaggi</text>
+<path class="axe" d="M84 66V318" fill="none" stroke-width="2"/>
+<rect class="bleu" x="80" y="146" width="8" height="118" rx="4"/>
+<circle class="bleu" cx="84" cy="80" r="8"/>
+<text x="70" y="85" font-size="13" text-anchor="end" class="t" font-weight="bold">21:00</text>
+<rect class="carte" x="104" y="56" width="242" height="66" rx="10" stroke-width="1.5"/>
+<text x="118" y="77" font-size="15" text-anchor="start" class="t" font-weight="bold">La previsione</text>
+<text x="118" y="96" font-size="12" text-anchor="start" class="t">«Apri alle 22:15,</text>
+<text x="118" y="113" font-size="12" text-anchor="start" class="t">richiudi alle 7:30.»</text>
+<circle class="bleu" cx="84" cy="162" r="8"/>
+<text x="70" y="167" font-size="13" text-anchor="end" class="t" font-weight="bold">22:15</text>
+<rect class="carte" x="104" y="138" width="242" height="66" rx="10" stroke-width="1.5"/>
+<text x="118" y="159" font-size="15" text-anchor="start" class="t" font-weight="bold">Apri</text>
+<text x="118" y="178" font-size="12" text-anchor="start" class="t">Fuori fa davvero più fresco:</text>
+<text x="118" y="195" font-size="12" text-anchor="start" class="t">le misure lo confermano.</text>
+<circle class="bleu" cx="84" cy="244" r="8"/>
+<text x="70" y="249" font-size="13" text-anchor="end" class="t" font-weight="bold">7:00</text>
+<rect class="carte" x="104" y="220" width="242" height="66" rx="10" stroke-width="1.5"/>
+<text x="118" y="241" font-size="15" text-anchor="start" class="t" font-weight="bold">Richiudi</text>
+<text x="118" y="260" font-size="12" text-anchor="start" class="t">«Richiudi entro le 7:30.»</text>
+<text x="118" y="277" font-size="12" text-anchor="start" class="t">Il messaggio scompare alle 9:00.</text>
+<rect class="bleu" x="104" y="310" width="16" height="16" rx="4"/>
+<text x="128" y="323" font-size="13" text-anchor="start" class="t">finestre aperte</text>
+</svg>

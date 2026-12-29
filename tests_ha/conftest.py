@@ -1,6 +1,8 @@
 """Banc des tests dans Home Assistant : une maison fictive, une météo réglable, des volets qui enregistrent leurs ordres."""
+import copy
 import datetime as dt
 import os
+import re
 import sys
 from unittest.mock import patch
 
@@ -13,6 +15,7 @@ if RACINE not in sys.path:
 from homeassistant.core import SupportsResponse  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service  # noqa: E402
 
+from custom_components.a_la_fraiche import langues  # noqa: E402
 from custom_components.a_la_fraiche.const import DOMAIN, TITRE  # noqa: E402
 
 UTC = dt.timezone.utc
@@ -29,6 +32,27 @@ SOLEIL_PASSE = dt.datetime(2043, 7, 15, 17, 0, tzinfo=UTC)  # 19 h : il l'a quit
 @pytest.fixture(autouse=True)
 def activer_integrations_personnalisees(enable_custom_integrations):
     yield
+
+
+MOTS_FRANCAIS = re.compile(r"[àâçèêëîïôùûœ]|\b(le|la|les|des|une?|du|est|sont|pas|vous|votre|pour|dans|volets?|pièces?|jour|soir|heures?)\b", re.I)
+
+
+@pytest.fixture(autouse=True)
+def tout_se_traduit(monkeypatch):
+    """Chaque texte affiché pendant un test français passe aussi par l'allemand : aucun morceau ne doit rester en français."""
+    temoin = langues.charger("de")
+    for nom in ("__call__", "tout", "page"):
+        def doubler(d, original=getattr(langues.Traducteur, nom)):
+            def appel(self, donnees, *autres):
+                if self is not temoin and not self.actif:
+                    original(temoin, copy.deepcopy(donnees), *autres)
+                return original(self, donnees, *autres)
+            return appel
+        monkeypatch.setattr(langues.Traducteur, nom, doubler(nom))
+    yield
+    noms = {"Volet sud", "Volet nord", "Volet ouest", "ièce de vie"}
+    restes = [m for m in temoin.manques if MOTS_FRANCAIS.search(m) and not any([n in m for n in noms])]
+    assert not restes, restes[:10]
 
 
 @pytest.fixture(autouse=True)
@@ -96,7 +120,7 @@ def piece(nom="Salon", fenetres=None, **autres):
 
 def creer_entree(pieces=None, reglages=None, **options):
     pieces = [piece()] if pieces is None else pieces
-    return MockConfigEntry(domain=DOMAIN, title=TITRE, data={}, unique_id=DOMAIN, minor_version=3,
+    return MockConfigEntry(domain=DOMAIN, title=TITRE, data={}, unique_id=DOMAIN, minor_version=5,
                            options=dict({"meteo": METEO, "reglages": reglages or {}}, **options),
                            subentries_data=[{"subentry_type": "piece", "title": p["nom"], "unique_id": None, "data": p}
                                             for p in pieces])

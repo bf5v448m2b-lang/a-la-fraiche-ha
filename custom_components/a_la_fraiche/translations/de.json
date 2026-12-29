@@ -1,0 +1,616 @@
+{
+  "title": "Sommerfrische",
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Diese Integration ist bereits installiert.",
+      "utiliser_redoux": "Es wurde nichts installiert. Den Hitzeschutz stellst du in Tauwetter auf der Seite Rollläden ein."
+    },
+    "create_entry": {
+      "default": "Alles ist bereit. Zuerst läuft nur die Simulation: Kein Rollladen bewegt sich. Füge deine Räume und ihre Fenster mit „Raum hinzufügen“ hinzu. Wenn die Entscheidungen für dich passen, schalte „Echtbetrieb“ ein.",
+      "reprise": "Alles ist bereit. Zuerst läuft nur die Simulation: Kein Rollladen bewegt sich. Deine Räume wurden aus Tauwetter übernommen; prüfe ihre Fenster. Wenn die Entscheidungen für dich passen, schalte „Echtbetrieb“ ein."
+    },
+    "error": {
+      "meteo_muette": "Dieser Wetterdienst hat nicht geantwortet. Warte ein paar Minuten und bestätige erneut oder wähle einen anderen.",
+      "meteo_sans_heures": "Dieser Wetterdienst liefert keine stündlichen Vorhersagen. Wähle einen anderen.",
+      "meteo_trop_courte": "Dieser Wetterdienst liefert weniger als achtzehn Stunden Vorhersage. Wähle einen anderen.",
+      "nuages_illisibles": "Dieser Sensor liefert gerade keine Zahl. Wähle einen anderen oder lass das Feld leer.",
+      "heure_annonce": "Wähle eine Uhrzeit zwischen 17:00 und 23:00."
+    },
+    "step": {
+      "piece_redoux": {
+        "data": {
+          "inertie": "Bauweise",
+          "surface": "Grundfläche",
+          "zone_ha": "Bereich in Home Assistant"
+        },
+        "data_description": {
+          "inertie": "Leicht: Holzständerbau, Dachgeschoss. Mittel: innen gedämmte Wände, Fliesenboden. Schwer: Wände aus Stein, Ziegel oder Beton ohne Innendämmung, dicker Betonboden. Im Zweifel: Mittel. Die Integration passt den Wert danach an deine Messungen an.",
+          "surface": "Die Fläche des Raums, auf ein bis zwei Quadratmeter genau.",
+          "zone_ha": "Vorschlag anhand von Tauwetter, Raumname oder Thermometer. Ändere ihn bei Bedarf."
+        },
+        "description": "Tauwetter kennt das Thermometer und die Fenster dieses Raums schon (Anzahl Fenster: {fenetres}). Zwei Angaben fehlen noch.",
+        "title": "{piece} ({rang} von {total})"
+      },
+      "redoux": {
+        "data": {
+          "pieces": "Diese Räume übernehmen"
+        },
+        "data_description": {
+          "pieces": "Entferne alle Haken, um deine Räume später selbst zu beschreiben."
+        },
+        "description": "Tauwetter ist installiert und kennt deine Räume, ihre Fenster und ihre Rollläden schon. Du kannst sie hier übernehmen. In Tauwetter ändert sich nichts.",
+        "title": "Räume aus Tauwetter übernehmen"
+      },
+      "user": {
+        "data": {
+          "meteo": "Wetterdienst",
+          "nuages": "Wolkensensor",
+          "thermometre": "Außenthermometer",
+          "climatiseurs": "Klimageräte",
+          "limite": "Maximale Raumtemperatur",
+          "panneau": "Seite in der Seitenleiste anzeigen"
+        },
+        "data_description": {
+          "meteo": "Er muss stündliche Vorhersagen liefern. Die Integration prüft das, wenn du bestätigst.",
+          "nuages": "Optional. Ein Sensor in Prozent: 0 für klaren Himmel, 100 für bedeckten Himmel.",
+          "thermometre": "Optional. Am besten im Schatten. Ohne Thermometer genügen die Vorhersagen.",
+          "climatiseurs": "Optional. Solange eines davon kühlt und noch 12 Stunden danach wird nicht empfohlen, die Fenster zu öffnen.",
+          "limite": "Für das ganze Haus gleich. Du kannst sie jederzeit ändern.",
+          "panneau": "Das ganze Haus auf einem Bildschirm."
+        },
+        "description": "Die Integration sagt die Temperatur jedes Raums für zwei Tage voraus. Droht ein Raum zu warm zu werden, schließt sie die nötigen Rollläden, bevor die Sonne kommt. Sonst lässt sie das Licht herein.\n\nSie startet in der Simulation: Kein Rollladen bewegt sich, bis du es erlaubst.\n\nMarkisen, Raffstores (Außenjalousien) und alles, was keinen Wind verträgt, werden nicht unterstützt.",
+        "title": "Das Haus"
+      },
+      "notifications": {
+        "title": "Benachrichtigungen",
+        "description": "Du kannst Folgendes erhalten:\n\n- **die Abendvorhersage**: die Zeit zum Öffnen und die Zeit zum Schließen, im Voraus;\n- **eine Benachrichtigung zum richtigen Zeitpunkt**, zum Öffnen und dann zum Schließen.\n\nEine **normale** Benachrichtigung kommt wie alle anderen. Eine **dringende** Benachrichtigung erscheint auch im Fokus-Modus.",
+        "data": {
+          "notification": "Handy für Benachrichtigungen",
+          "message_creneau": "Abendvorhersage",
+          "heure_annonce": "Uhrzeit der Vorhersage",
+          "alerte_ouvrir": "Benachrichtigung zum Öffnen der Fenster",
+          "alerte_fermer": "Benachrichtigung zum Schließen der Fenster",
+          "calme": "Normale Benachrichtigungen zu bestimmten Uhrzeiten deaktivieren",
+          "discret": "Dringende Benachrichtigungen durch normale ersetzen",
+          "sourdine": "Dringende Benachrichtigungen zu bestimmten Uhrzeiten deaktivieren"
+        },
+        "data_description": {
+          "notification": "Ohne Handy erscheinen die Meldungen nur in Home Assistant.",
+          "message_creneau": "Beispiel: „Heute Nacht: Öffne die Fenster um 1:15, schließe sie um 8:30.“ Sie wird nur gesendet, wenn Lüften sinnvoll ist.",
+          "heure_annonce": "Zwischen 17:00 und 23:00. Muss früher geöffnet werden, kommt sie 30 Minuten vor dem Öffnen.",
+          "alerte_ouvrir": "Wird gesendet, wenn es draußen wirklich kühler ist.",
+          "alerte_fermer": "Wird 30 Minuten vor der Zeit zum Schließen gesendet. Sie verschwindet nach 2 Stunden.",
+          "calme": "Zum Beispiel nachts. Die Abendvorhersage wird immer gesendet.",
+          "discret": "In den deaktivierten Stunden wirst du trotzdem benachrichtigt, nur nicht dringend.",
+          "sourdine": "Zum Beispiel nachts."
+        }
+      },
+      "plages": {
+        "title": "Uhrzeiten wählen",
+        "description": "Du kannst sie jederzeit auf der Seite „Sommerfrische“ ändern.",
+        "data": {
+          "calme_debut": "Normale Benachrichtigungen deaktiviert von",
+          "calme_fin": "Normale Benachrichtigungen deaktiviert bis",
+          "sourdine_debut": "Dringende Benachrichtigungen deaktiviert von",
+          "sourdine_fin": "Dringende Benachrichtigungen deaktiviert bis",
+          "jour": "Zweiten Zeitraum hinzufügen"
+        },
+        "data_description": {
+          "jour": "Um dringende Benachrichtigungen auch tagsüber zu deaktivieren, zum Beispiel während der Arbeit."
+        }
+      },
+      "plage_jour": {
+        "title": "Der zweite Zeitraum",
+        "data": {
+          "jour_debut": "Dringende Benachrichtigungen auch deaktiviert von",
+          "jour_fin": "Dringende Benachrichtigungen auch deaktiviert bis"
+        }
+      },
+      "avertissement": {
+        "title": "Tauwetter ist bereits installiert",
+        "description": "Tauwetter enthält bereits den Hitzeschutz und die Lüftungsempfehlungen. **Nutze nicht beide für dasselbe Haus.**\n\nIn Tauwetter:\n\n1. Öffne **Tauwetter** in der Seitenleiste, dann **Einstellungen**.\n2. Aktiviere unter **Funktionen** die **Rollläden**.\n3. Aktiviere unter **Rollläden** den **Sonnenschutz**.\n\nMach hier nur weiter, wenn Tauwetter deine Heizung nicht steuert.",
+        "menu_options": {
+          "utiliser_redoux": "Tauwetter verwenden",
+          "continuer": "Trotzdem fortfahren"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "piece": {
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      },
+      "entry_type": "Raum",
+      "error": {
+        "nom_pris": "Ein anderer Raum trägt schon diesen Namen.",
+        "nom_vide": "Gib dem Raum einen Namen.",
+        "obstacle_invalide": "Der Wert bei „Sonne verdeckt unterhalb von“ muss kleiner sein als der bei „Sonne verdeckt oberhalb von“.",
+        "orientation_invalide": "Wähle eine Richtung oder gib eine Gradzahl zwischen 0 und 360 ein.",
+        "volet_pris": "Dieser Rollladen wird schon in einem anderen Raum verwendet."
+      },
+      "initiate_flow": {
+        "reconfigure": "Raum ändern",
+        "user": "Raum hinzufügen"
+      },
+      "step": {
+        "fenetre": {
+          "data": {
+            "autre": "Danach ein weiteres Fenster hinzufügen",
+            "emplacement": "Lage",
+            "orientation": "Ausrichtung",
+            "piloter": "Diesen Rollladen steuern",
+            "supprimer": "Dieses Fenster löschen",
+            "surface_vitree": "Glasfläche",
+            "volet": "Rollladen"
+          },
+          "data_description": {
+            "autre": "Setze den Haken, wenn der Raum ein Fenster an einer anderen Wand oder mit einem anderen Rollladen hat.",
+            "emplacement": "Ein Dachfenster bekommt im Sommer deutlich mehr Sonne.",
+            "orientation": "Die Richtung, in die du schaust, wenn du drinnen vor dem Fenster stehst und hinausblickst. Du kannst auch Grad eingeben: 0 für Norden, 90 für Osten, 180 für Süden, 270 für Westen.",
+            "piloter": "Ohne Haken wird dieser Rollladen nie gesteuert. Die Integration berücksichtigt nur seine Stellung.",
+            "supprimer": "Das Fenster wird beim Bestätigen entfernt.",
+            "surface_vitree": "Breite mal Höhe des Glases, ohne Rahmen. Addiere alle Scheiben in derselben Wand, die denselben Rollladen haben.",
+            "volet": "Leer lassen, wenn dieses Fenster keinen Rollladen hat: Die Sonne, die hereinkommt, zählt trotzdem. Markisen, Türen und Garagentore stehen nicht zur Auswahl. Wähle nichts, was keinen Wind verträgt."
+          },
+          "description": "Bereits beschriebene Fenster in diesem Raum: {nombre}. Ein Rollladen, der mehrere Fenster abdeckt, kann mehrmals gewählt werden.",
+          "sections": {
+            "obstacle": {
+              "data": {
+                "hauteur_max": "Sonne verdeckt oberhalb von",
+                "hauteur_min": "Sonne verdeckt unterhalb von"
+              },
+              "data_description": {
+                "hauteur_max": "Für einen Balkon oder Dachüberstand: Sonnenhöhe in Grad, ab der die Scheibe im Schatten liegt.",
+                "hauteur_min": "Für ein Haus oder Bäume gegenüber: Sonnenhöhe in Grad, ab der die Sonne darüber steht. 0 ist der Horizont, 90 senkrecht oben."
+              },
+              "description": "Optional: leer lassen, wenn nichts die Sonne verdeckt.",
+              "name": "Hindernis vor dem Fenster"
+            }
+          },
+          "title": "{piece}: ein Fenster"
+        },
+        "fenetre_choix": {
+          "data": {
+            "fenetre": "Fenster"
+          },
+          "description": "Jede Zeile nennt die Glasfläche, die Ausrichtung in Grad und den Rollladen.",
+          "title": "Welches Fenster?"
+        },
+        "piece": {
+          "data": {
+            "inertie": "Bauweise",
+            "nom": "Name des Raums",
+            "surface": "Grundfläche",
+            "thermometre": "Thermometer",
+            "zone_ha": "Bereich in Home Assistant"
+          },
+          "data_description": {
+            "inertie": "Leicht: Holzständerbau, Dachgeschoss. Mittel: innen gedämmte Wände, Fliesenboden. Schwer: Wände aus Stein, Ziegel oder Beton ohne Innendämmung, dicker Betonboden. Im Zweifel: Mittel. Die Integration passt den Wert danach an deine Messungen an.",
+            "nom": "Zum Beispiel: Wohnzimmer.",
+            "surface": "Die Fläche des Raums, auf ein bis zwei Quadratmeter genau.",
+            "thermometre": "Empfohlen. Ohne es wird die Temperatur aus den anderen Räumen oder dem Wetter geschätzt, und für diesen Raum wird nichts gelernt.",
+            "zone_ha": "Wo dieser Raum in Home Assistant eingeordnet wird. Beim Hinzufügen leer lassen, um den gleichnamigen Bereich oder sonst den des Thermometers zu nehmen. Du kannst ihn danach ändern."
+          },
+          "title": "Der Raum"
+        },
+        "reconfigure": {
+          "menu_options": {
+            "fenetre": "Fenster hinzufügen",
+            "fenetre_choix": "Fenster ändern oder löschen",
+            "piece": "Raum ändern"
+          },
+          "title": "Was möchtest du ändern?"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "aerer": {
+        "name": "Lüften",
+        "state": {
+          "off": "Unnötig",
+          "on": "Fenster öffnen"
+        }
+      },
+      "moment_aerer": {
+        "name": "Jetzt lüften",
+        "state": {
+          "off": "Nein",
+          "on": "Ja"
+        },
+        "state_attributes": {
+          "gain": {
+            "name": "Erwartete Abkühlung (°C)"
+          },
+          "piece": {
+            "name": "Raum mit der stärksten Abkühlung"
+          },
+          "minimum_dehors": {
+            "name": "Tiefsttemperatur draußen (°C)"
+          },
+          "par_piece": {
+            "name": "Details pro Raum"
+          },
+          "intemperie": {
+            "name": "Regen, Gewitter oder Wind"
+          },
+          "explication": {
+            "name": "Erklärung"
+          }
+        }
+      }
+    },
+    "number": {
+      "limite": {
+        "name": "Maximale Raumtemperatur"
+      },
+      "soir_apres": {
+        "name": "Abends schließen: Abstand zum Sonnenuntergang"
+      }
+    },
+    "select": {
+      "priorite": {
+        "name": "Priorität",
+        "state": {
+          "equilibre": "Ausgewogen",
+          "fraicheur": "Kühle",
+          "lumiere": "Licht"
+        }
+      },
+      "alerte_ouvrir": {
+        "name": "Benachrichtigung zum Öffnen der Fenster",
+        "state": {
+          "non": "Deaktiviert",
+          "normale": "Normal",
+          "urgente": "Dringend"
+        }
+      },
+      "alerte_fermer": {
+        "name": "Benachrichtigung zum Schließen der Fenster",
+        "state": {
+          "non": "Deaktiviert",
+          "normale": "Normal",
+          "urgente": "Dringend"
+        }
+      }
+    },
+    "sensor": {
+      "etat": {
+        "name": "Status",
+        "state": {
+          "reel": "Echtbetrieb",
+          "simulation": "Simulation"
+        },
+        "state_attributes": {
+          "sans_commande": {
+            "name": "Warum nichts gesteuert wird"
+          },
+          "volets": {
+            "name": "Rollläden"
+          },
+          "derniere_decision": {
+            "name": "Letzte Entscheidung"
+          }
+        }
+      },
+      "maximum_prevu": {
+        "name": "Vorhergesagtes Maximum",
+        "state_attributes": {
+          "avec_protection": {
+            "name": "Mit Schutz"
+          },
+          "raison": {
+            "name": "Grund"
+          },
+          "sans_protection": {
+            "name": "Ohne Schutz"
+          },
+          "volets_a_fermer": {
+            "name": "Zu schließende Rollläden"
+          },
+          "actuelle": {
+            "name": "Aktuelle Temperatur"
+          },
+          "volets": {
+            "name": "Rollläden"
+          }
+        }
+      },
+      "aerer_debut": {
+        "name": "Lüften ab",
+        "state_attributes": {
+          "gain": {
+            "name": "Erwartete Abkühlung (°C)"
+          },
+          "piece": {
+            "name": "Raum mit der stärksten Abkühlung"
+          },
+          "minimum_dehors": {
+            "name": "Tiefsttemperatur draußen (°C)"
+          },
+          "par_piece": {
+            "name": "Details pro Raum"
+          },
+          "intemperie": {
+            "name": "Regen, Gewitter oder Wind"
+          },
+          "explication": {
+            "name": "Erklärung"
+          }
+        }
+      },
+      "aerer_fin": {
+        "name": "Lüften bis",
+        "state_attributes": {
+          "gain": {
+            "name": "Erwartete Abkühlung (°C)"
+          },
+          "piece": {
+            "name": "Raum mit der stärksten Abkühlung"
+          },
+          "minimum_dehors": {
+            "name": "Tiefsttemperatur draußen (°C)"
+          },
+          "par_piece": {
+            "name": "Details pro Raum"
+          },
+          "intemperie": {
+            "name": "Regen, Gewitter oder Wind"
+          },
+          "explication": {
+            "name": "Erklärung"
+          }
+        }
+      }
+    },
+    "switch": {
+      "aeration": {
+        "name": "Lüftungsempfehlungen"
+      },
+      "anticiper": {
+        "name": "Schon vor der Hitze lüften"
+      },
+      "isolation": {
+        "name": "Kälteschutz in der Nacht"
+      },
+      "pilotage_reel": {
+        "name": "Echtbetrieb"
+      },
+      "protection": {
+        "name": "Sonnenschutz"
+      },
+      "message_creneau": {
+        "name": "Abendvorhersage"
+      },
+      "calme": {
+        "name": "Normale Benachrichtigungen zu jeder Zeit"
+      },
+      "discret": {
+        "name": "Dringende Benachrichtigungen durch normale ersetzen"
+      },
+      "sourdine": {
+        "name": "Dringende Benachrichtigungen zu jeder Zeit"
+      },
+      "jour": {
+        "name": "Der zweite Zeitraum"
+      },
+      "matin": {
+        "name": "Morgens öffnen"
+      },
+      "soir": {
+        "name": "Abends schließen"
+      },
+      "absent": {
+        "name": "Ich bin abwesend"
+      },
+      "refermer": {
+        "name": "Morgens bei zu viel Sonne einmal wieder schließen"
+      },
+      "soir_avant": {
+        "name": "Abends schließen: vor Sonnenuntergang"
+      },
+      "soir_vide": {
+        "name": "Abends schließen: nur wenn niemand da war"
+      },
+      "absent_date": {
+        "name": "Abwesenheit zu einem festen Datum beenden"
+      }
+    },
+    "time": {
+      "ouverture": {
+        "name": "Früheste Öffnungszeit"
+      },
+      "heure_annonce": {
+        "name": "Uhrzeit der Vorhersage"
+      },
+      "calme_debut": {
+        "name": "Normale Benachrichtigungen deaktiviert von"
+      },
+      "calme_fin": {
+        "name": "Normale Benachrichtigungen deaktiviert bis"
+      },
+      "sourdine_debut": {
+        "name": "Dringende Benachrichtigungen deaktiviert von"
+      },
+      "sourdine_fin": {
+        "name": "Dringende Benachrichtigungen deaktiviert bis"
+      },
+      "jour_debut": {
+        "name": "Dringende Benachrichtigungen auch deaktiviert von"
+      },
+      "jour_fin": {
+        "name": "Dringende Benachrichtigungen auch deaktiviert bis"
+      },
+      "ouverture_chambres": {
+        "name": "Früheste Öffnungszeit der Schlafzimmer"
+      }
+    },
+    "datetime": {
+      "absent_fin": {
+        "name": "Rückkehr nach Abwesenheit"
+      }
+    }
+  },
+  "exceptions": {
+    "autre_pilote": {
+      "message": "Ein anderes System steuert die Rollläden bereits im Echtbetrieb. Stelle es zuerst auf Simulation und schalte dann hier den Echtbetrieb ein."
+    },
+    "heure_annonce": {
+      "message": "Die Vorhersage kommt zwischen 17:00 und 23:00. Wähle eine Uhrzeit dazwischen."
+    },
+    "retour_passe": {
+      "message": "Dieses Datum liegt schon in der Vergangenheit. Wähle einen Zeitpunkt in der Zukunft; für heute ändere zuerst die Uhrzeit."
+    }
+  },
+  "issues": {
+    "autre_pilote": {
+      "description": "Ein anderes System steuert die Rollläden jetzt im Echtbetrieb. Um widersprüchliche Befehle zu vermeiden, läuft diese Integration wieder nur als Simulation. Stelle das andere System auf Simulation oder schalte hier „Echtbetrieb“ aus.",
+      "title": "Zwei Systeme wollen die Rollläden steuern"
+    },
+    "meteo_absente": {
+      "description": "Seit mehr als drei Stunden konnten keine stündlichen Vorhersagen gelesen werden. Ohne Vorhersagen werden keine weiteren Rollläden geschlossen. Prüfe, ob das Wetter in Home Assistant angezeigt wird, oder wähle über „Konfigurieren“ in der Integration einen anderen Wetterdienst.",
+      "title": "Der Wetterdienst antwortet nicht mehr"
+    },
+    "volet_sans_reponse": {
+      "description": "Der Rollladen „{volet}“ hat sich nach zwei Befehlen nicht bewegt. Die Integration versucht es heute nicht mehr. Versuche, ihn über Home Assistant zu bewegen: Reagiert er nicht, prüfe die Stromversorgung und die Funkverbindung. Diese Meldung verschwindet, sobald sich der Rollladen bewegt.",
+      "title": "Ein Rollladen reagiert nicht: {volet}"
+    }
+  },
+  "options": {
+    "error": {
+      "meteo_muette": "Dieser Wetterdienst hat nicht geantwortet. Warte ein paar Minuten und bestätige erneut oder wähle einen anderen.",
+      "meteo_sans_heures": "Dieser Wetterdienst liefert keine stündlichen Vorhersagen. Wähle einen anderen.",
+      "meteo_trop_courte": "Dieser Wetterdienst liefert weniger als achtzehn Stunden Vorhersage. Wähle einen anderen.",
+      "nuages_illisibles": "Dieser Sensor liefert gerade keine Zahl. Wähle einen anderen oder lass das Feld leer.",
+      "heure_annonce": "Wähle eine Uhrzeit zwischen 17:00 und 23:00.",
+      "zones_doubles": "Ein Rollladen kann nicht gleichzeitig zum Wohnbereich und zum Schlafbereich gehören."
+    },
+    "step": {
+      "init": {
+        "title": "Was möchtest du ändern?",
+        "menu_options": {
+          "maison": "Das Haus",
+          "volets": "Rollladengruppen und Abwesenheit",
+          "notifications": "Benachrichtigungen"
+        }
+      },
+      "maison": {
+        "data": {
+          "meteo": "Wetterdienst",
+          "nuages": "Wolkensensor",
+          "thermometre": "Außenthermometer",
+          "climatiseurs": "Klimageräte",
+          "limite": "Maximale Raumtemperatur",
+          "panneau": "Seite in der Seitenleiste anzeigen"
+        },
+        "data_description": {
+          "meteo": "Er muss stündliche Vorhersagen liefern. Die Integration prüft das, wenn du bestätigst.",
+          "nuages": "Optional. Ein Sensor in Prozent: 0 für klaren Himmel, 100 für bedeckten Himmel.",
+          "thermometre": "Optional. Am besten im Schatten. Ohne Thermometer genügen die Vorhersagen.",
+          "climatiseurs": "Optional. Solange eines davon kühlt und noch 12 Stunden danach wird nicht empfohlen, die Fenster zu öffnen.",
+          "limite": "Für das ganze Haus gleich. Du kannst sie jederzeit ändern.",
+          "panneau": "Das ganze Haus auf einem Bildschirm."
+        },
+        "description": "Räume und Fenster änderst du auf der Seite der Integration, in der Zeile jedes Raums.",
+        "title": "Das Haus"
+      },
+      "notifications": {
+        "title": "Benachrichtigungen",
+        "description": "Du kannst Folgendes erhalten:\n\n- **die Abendvorhersage**: die Zeit zum Öffnen und die Zeit zum Schließen, im Voraus;\n- **eine Benachrichtigung zum richtigen Zeitpunkt**, zum Öffnen und dann zum Schließen.\n\nEine **normale** Benachrichtigung kommt wie alle anderen. Eine **dringende** Benachrichtigung erscheint auch im Fokus-Modus.",
+        "data": {
+          "notification": "Handy für Benachrichtigungen",
+          "message_creneau": "Abendvorhersage",
+          "heure_annonce": "Uhrzeit der Vorhersage",
+          "alerte_ouvrir": "Benachrichtigung zum Öffnen der Fenster",
+          "alerte_fermer": "Benachrichtigung zum Schließen der Fenster",
+          "calme": "Normale Benachrichtigungen zu bestimmten Uhrzeiten deaktivieren",
+          "discret": "Dringende Benachrichtigungen durch normale ersetzen",
+          "sourdine": "Dringende Benachrichtigungen zu bestimmten Uhrzeiten deaktivieren"
+        },
+        "data_description": {
+          "notification": "Ohne Handy erscheinen die Meldungen nur in Home Assistant.",
+          "message_creneau": "Beispiel: „Heute Nacht: Öffne die Fenster um 1:15, schließe sie um 8:30.“ Sie wird nur gesendet, wenn Lüften sinnvoll ist.",
+          "heure_annonce": "Zwischen 17:00 und 23:00. Muss früher geöffnet werden, kommt sie 30 Minuten vor dem Öffnen.",
+          "alerte_ouvrir": "Wird gesendet, wenn es draußen wirklich kühler ist.",
+          "alerte_fermer": "Wird 30 Minuten vor der Zeit zum Schließen gesendet. Sie verschwindet nach 2 Stunden.",
+          "calme": "Zum Beispiel nachts. Die Abendvorhersage wird immer gesendet.",
+          "discret": "In den deaktivierten Stunden wirst du trotzdem benachrichtigt, nur nicht dringend.",
+          "sourdine": "Zum Beispiel nachts."
+        }
+      },
+      "plages": {
+        "title": "Uhrzeiten wählen",
+        "description": "Du kannst sie jederzeit auf der Seite „Sommerfrische“ ändern.",
+        "data": {
+          "calme_debut": "Normale Benachrichtigungen deaktiviert von",
+          "calme_fin": "Normale Benachrichtigungen deaktiviert bis",
+          "sourdine_debut": "Dringende Benachrichtigungen deaktiviert von",
+          "sourdine_fin": "Dringende Benachrichtigungen deaktiviert bis",
+          "jour": "Zweiten Zeitraum hinzufügen"
+        },
+        "data_description": {
+          "jour": "Um dringende Benachrichtigungen auch tagsüber zu deaktivieren, zum Beispiel während der Arbeit."
+        }
+      },
+      "plage_jour": {
+        "title": "Der zweite Zeitraum",
+        "data": {
+          "jour_debut": "Dringende Benachrichtigungen auch deaktiviert von",
+          "jour_fin": "Dringende Benachrichtigungen auch deaktiviert bis"
+        }
+      },
+      "volets": {
+        "title": "Rollladengruppen und Abwesenheit",
+        "description": "Ein Rollladen, der weder zum Wohnbereich noch zum Schlafbereich gehört, wird morgens nicht geöffnet und abends nicht geschlossen. Die Funktionen schaltest du auf der Seite Einstellungen ein.",
+        "data": {
+          "zone_vie": "Wohnbereich",
+          "zone_chambres": "Schlafbereich",
+          "zone_absent": "Abwesenheitsgruppe",
+          "personnes": "Personen für die Anwesenheitserkennung"
+        },
+        "data_description": {
+          "zone_vie": "Öffnen morgens zur Uhrzeit des Wohnbereichs, schließen abends.",
+          "zone_chambres": "Öffnen morgens zu ihrer eigenen Uhrzeit, schließen abends.",
+          "zone_absent": "Schließen bei Abwesenheit und bleiben zu. Die anderen laufen wie gewohnt weiter.",
+          "personnes": "Wenn seit 30 Minuten keine davon zu Hause ist, giltst du als abwesend. Leer: Nur der Schalter „Ich bin abwesend“ zählt."
+        }
+      }
+    }
+  },
+  "selector": {
+    "emplacement": {
+      "options": {
+        "facade": "In der Fassade",
+        "toit": "Im Dach"
+      }
+    },
+    "inertie": {
+      "options": {
+        "legere": "Leicht",
+        "lourde": "Schwer",
+        "moyenne": "Mittel"
+      }
+    },
+    "orientation": {
+      "options": {
+        "e": "Osten",
+        "n": "Norden",
+        "ne": "Nordosten",
+        "no": "Nordwesten",
+        "o": "Westen",
+        "s": "Süden",
+        "se": "Südosten",
+        "so": "Südwesten"
+      }
+    },
+    "alerte": {
+      "options": {
+        "non": "Deaktiviert",
+        "normale": "Normal",
+        "urgente": "Dringend"
+      }
+    }
+  }
+}

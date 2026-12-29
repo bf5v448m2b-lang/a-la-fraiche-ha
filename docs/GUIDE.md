@@ -17,7 +17,7 @@ Redoux chauffe déjà votre maison ? N'installez pas À la fraîche : Redoux con
 | Question | Quoi répondre |
 |---|---|
 | Météo | Une météo qui donne des prévisions **heure par heure**. L'assistant la vérifie |
-| Température à ne pas dépasser | La même pour toute la maison : 25 °C au départ |
+| Température maximale | La même pour toute la maison : 25 °C au départ |
 | Thermomètre extérieur | Facultatif. À l'ombre, sinon il indique trop chaud. S'il ne répond plus, la météo le remplace |
 | Capteur de nuages | Facultatif. Sans lui, la météo suffit |
 | Climatiseurs | Proposés s'il y en a. Après leur marche, aucun conseil d'ouvrir pendant 12 heures |
@@ -29,7 +29,7 @@ Redoux chauffe déjà votre maison ? N'installez pas À la fraîche : Redoux con
 
 Les messages partent seulement quand aérer est utile.
 
-- **Prévision du soir** : elle donne les deux heures à l'avance. Vous choisissez quand la recevoir, entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant.
+- **Prévision du soir** : elle donne les deux heures à l'avance. Vous choisissez quand la recevoir, entre 17 h et 23 h. S'il faut ouvrir plus tôt, elle part 30 minutes avant l'heure d'ouvrir.
 - **Notification pour ouvrir** : elle part quand il fait vraiment plus frais dehors.
 - **Notification pour refermer** : elle part 30 minutes avant l'heure. Elle disparaît après 2 heures.
 
@@ -37,11 +37,15 @@ Les deux dernières sont au choix : désactivée, standard ou urgente. Une notif
 
 ![Selon l'heure : les standards sont désactivées la nuit, les urgentes arrivent alors en standard](images/heures-notifications.svg)
 
-Trois interrupteurs changent ce que vous recevez à certaines heures :
+Sur la page Réglages, chaque genre a son interrupteur :
 
-- **Désactiver les notifications standards** : allumé au départ, de 23 h à 7 h.
-- **Désactiver les notifications urgentes** : éteint au départ.
-- **Remplacer les notifications urgentes par des standards** : allumé au départ, de 23 h à 7 h. Vous pouvez ajouter une seconde plage, par exemple pendant le travail.
+- **Activées** (cloche orange) : vous recevez les notifications à toute heure.
+- **Limitées** (cloche bleue avec un Z) : elles sont désactivées aux heures affichées dessous.
+
+Au départ, les deux sont limitées de 23 h à 7 h. Pour les urgentes, deux réglages de plus :
+
+- Le bouton « + » ajoute une seconde plage, par exemple pendant le travail.
+- **Les remplacer par des standards** : allumé au départ. Pendant ces heures, vous êtes prévenu quand même, sans urgence. Éteint, vous ne recevez rien.
 
 ## 4. Décrire les pièces
 
@@ -63,7 +67,7 @@ L'inertie dit si la pièce garde longtemps la chaleur ou la fraîcheur. Regardez
 |---|---|
 | Légère | Ossature bois, combles aménagés, plaques de plâtre partout, parquet sur solives |
 | Moyenne | Murs isolés par l'intérieur, sol carrelé |
-| Lourde | Murs en pierre, en brique ou en béton apparents à l'intérieur, dalle épaisse |
+| Lourde | Murs en pierre, en brique ou en béton sans isolant côté pièce, dalle épaisse |
 
 Vous hésitez ? Prenez « moyenne ».
 
@@ -120,6 +124,32 @@ Un jour de soleil, vérifiez deux choses :
 
 Vous pouvez toujours bouger un volet vous-même. Il est alors laissé tranquille 2 heures ou plus.
 
+## 8. Matin, soir et absence (facultatif)
+
+Ces fonctions sont sur la page Réglages, éteintes au départ. Elles agissent sur les volets pilotés, rangés par zones, et en simulation tant que **Pilotage réel** est éteint.
+
+| Interrupteur | Ce qu'il fait |
+|---|---|
+| **Ouverture du matin** | Ouvre les volets à l'heure choisie, jamais avant le lever du soleil |
+| **Refermer si trop de soleil** | Un volet ouvert à la main le matin se referme une fois, après 20 minutes, si le soleil chauffe trop. Rouvert, il reste ouvert |
+| **Fermeture du soir** | Ferme une fois par soir. Décalage réglable, **avant** ou **après** le coucher du soleil |
+| **Seulement si personne n'est passé** | Pas de fermeture si, depuis 4 h du matin, un volet a été bougé à la main ou une personne suivie était là |
+| **Je suis absent** | Garde fermés les volets de la zone absent jusqu'à votre retour. **Arrêter à une date** : l'absence s'éteint seule au jour et à l'heure choisis |
+
+- Un volet que vous avez bougé le matin n'est pas ouvert d'office. Un volet que le soleil ferait refermer aussitôt s'ouvre après le passage du soleil.
+- **Portes-fenêtres :** pour un volet qui doit rester ouvert quand vous sortez, décochez **Piloter ce volet**. Il ne sera jamais fermé.
+- Un volet fermé laisse moins passer l'air : pensez-y les soirs d'aération.
+
+| Zone | Ses volets |
+|---|---|
+| **Zone vie** | S'ouvrent le matin à l'heure de la zone vie, se ferment le soir |
+| **Zone chambres** | S'ouvrent à leur propre heure, se ferment le soir |
+| **Zone absent** | Fermés pendant toute une absence. Les autres continuent comme d'habitude |
+
+Au départ, les volets des pièces nommées « chambre » sont en zone chambres, les autres en zone vie, et tous en zone absent. Pour changer les zones ou choisir les personnes à suivre : **Configurer**, **Zones des volets et absence**. Avec des personnes choisies, vous êtes compté absent quand elles sont toutes parties depuis 30 minutes.
+
+Si Redoux pilote déjà vos volets, laissez ces interrupteurs éteints.
+
 ## Au quotidien
 
 ![La page Aération : la prochaine plage pour ouvrir, puis le détail de chaque pièce](images/page-aeration.svg)
@@ -141,7 +171,8 @@ Aérez quand vous le pouvez. Si vous n'ouvrez pas, la protection par les volets 
 | **Anticiper les fortes chaleurs** | Regarde les prévisions sur 7 jours au lieu de 48 heures, pour aérer dès les nuits qui précèdent la chaleur |
 | **Heure de la prévision** | 21 h au départ |
 | **Isolation de nuit** | Par temps froid, ferme le soir et rouvre le matin. Éteinte au départ |
-| **Ouverture au plus tôt** | L'heure avant laquelle aucun volet n'est rouvert le matin |
+| **Ouverture au plus tôt** | L'heure avant laquelle aucun volet n'est ouvert le matin |
+| **Ouverture des chambres au plus tôt** | La même, pour les chambres. 9 h au départ |
 
 ## En cas de problème
 

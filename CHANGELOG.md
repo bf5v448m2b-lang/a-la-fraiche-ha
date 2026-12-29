@@ -1,34 +1,30 @@
-# Journal des versions
+# Changelog
 
-## 0.3.0 (bêta)
+## 0.4.0 (beta)
 
-- **Une page dans le bandeau**, facultative : l'aération d'abord, puis les réglages.
-- **Une seule température à ne pas dépasser** pour toute la maison.
-- Les notifications d'aération arrivent aussi dans Home Assistant, et s'effacent partout une fois leur période passée.
-- **Notifications** : une prévision le soir, puis une notification au moment d'ouvrir et de refermer, standard ou urgente. Vous choisissez les heures où les désactiver.
-- **Redoux** contient déjà la protection contre la chaleur : l'assistant prévient s'il est installé.
-- **Anticiper les fortes chaleurs** : l'aération regarde 7 jours devant, et commence dès les nuits qui précèdent la chaleur si la maison garde cette fraîcheur. Désactivable.
-- Thermomètre extérieur muet : la météo le remplace, aussi sur la page.
-- Le journal est remplacé par la dernière décision.
-- Chaque pièce est rangée d'office dans la bonne pièce de Home Assistant : celle choisie dans Redoux, sinon celle du même nom, sinon celle du thermomètre.
+- **Seven languages**: English, French, German, Dutch, Italian, Spanish and Polish, for the pages, the messages and the documentation. Home Assistant's language decides.
+- **Morning, evening and away**, your choice and off by default: opening at your time, closing after sunset, shutters closed while you are away. Shutters sorted into three groups: living area, bedrooms and away. Evening closing before or after sunset, or only if nobody was home. Return date for away mode. A shutter opened in the morning is closed once more if the sun heats the room too much.
+- **Heat wave forecast**: limit lowered by 1 °C.
+- Clearer messages: they now say whether they mean the windows or the shutters.
+- Notifications: each type is “On” or “Limited”. The “+” adds a second time range for urgent ones.
 
-## 0.2.0 (bêta)
+## 0.3.0 (beta)
 
-- L'intégration s'appelle maintenant **À la fraîche** (avant : « Protection thermique »), avec une nouvelle icône.
-- L'identifiant technique et l'adresse du dépôt changent aussi. Si vous aviez installé la 0.1.0, supprimez-la, puis installez « À la fraîche » et refaites l'assistant.
-- Aucun changement dans les décisions ni dans les réglages.
+- **A sidebar page**, optional: window opening times first, then settings.
+- **A single temperature limit** for the whole house.
+- Notifications about the windows also arrive in Home Assistant, and are cleared everywhere once their time has passed.
+- **Notifications**: a forecast in the evening, then a notification when it is time to open the windows and when it is time to close them, standard or urgent. You choose the hours when they are off.
+- **Warm Spell** already includes heat protection: the wizard warns you if it is installed.
+- **Prepare for heat waves**: the advice looks 7 days ahead. You open the windows on the nights before the heat, if the house can hold that coolness. Can be turned off.
+- If the outdoor thermometer stops responding, the weather service replaces it, on the page too.
+- Each room is automatically placed in the right Home Assistant area: the one chosen in Warm Spell, otherwise the one with the same name, otherwise the thermometer's.
 
-## 0.1.0 (bêta)
+## 0.2.0 (beta)
 
-Première version.
+- The integration is now called **Cool Spell** (“À la fraîche” in French; before: “Protection thermique”). If you had 0.1.0, delete it and run the wizard again.
 
-- Prévision de la température de chaque pièce sur 48 heures, avec le soleil reçu par chaque fenêtre.
-- Fermeture des volets nécessaires pour rester sous la limite, avant l'arrivée du soleil, puis réouverture.
-- Aucune saison à régler.
-- Apprentissage de chaque pièce.
-- Conseils d'aération, sauf quand la climatisation tourne ou vient de tourner.
-- Isolation de nuit, facultative.
-- Reprise des pièces et des fenêtres déjà déclarées dans Redoux.
-- Simulation au départ : aucun volet ne bouge.
+## 0.1.0 (beta)
 
-Version bêta : elle n'a pas encore passé un été complet en pilotage réel.
+First version: per-room forecast, closing the shutters before the sun arrives, learning, ventilation advice, closing the shutters on cold nights. Simulation at first.
+
+Beta version: it has not yet been through a full summer in live control.

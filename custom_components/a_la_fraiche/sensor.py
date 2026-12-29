@@ -20,7 +20,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class Etat(EntiteMaison, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["simulation", "reel"]
-    _unrecorded_attributes = frozenset({"derniere_decision", "volets", "sans_commande"})
+    _unrecorded_attributes = frozenset({"derniere_decision", "volets", "sans_commande", "fermeture_soir"})
 
     @property
     def native_value(self):
@@ -29,7 +29,7 @@ class Etat(EntiteMaison, SensorEntity):
     @property
     def extra_state_attributes(self):
         c = self.coordinateur
-        return {"sans_commande": list(c.sans_commande), "volets": {c.nom(e): r for e, r in c.raisons.items()},
+        return {"absent": c.absent, "forte_chaleur": c.chaleur, "fermeture_soir": c.fermeture_soir, "sans_commande": list(c.sans_commande), "volets": {c.nom(e): r for e, r in c.raisons.items()},
                 "derniere_decision": next(iter(c.memoire["journal"]), None)}
 
 

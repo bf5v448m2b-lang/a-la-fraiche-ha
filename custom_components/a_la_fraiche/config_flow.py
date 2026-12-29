@@ -8,13 +8,13 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector as sel
 from homeassistant.util import dt as dt_util
 
-from . import aeration, coeur, maison, meteo, pieces_ha
-from .const import (CLE_PANNEAU, CLE_REGLAGES, DOMAIN, DOMAINE_REDOUX, LIMITE_MAX, LIMITE_MIN, REGLAGES_DEFAUT, TITRE,
-                    TYPE_PIECE, ALERTES)
+from . import aeration, coeur, langues, maison, meteo, pieces_ha
+from .const import (CLE_CONNUS, CLE_PANNEAU, CLE_PERSONNES, CLE_REGLAGES, CLE_ZONES, DOMAIN, DOMAINE_REDOUX, LIMITE_MAX, LIMITE_MIN,
+                    REGLAGES_DEFAUT, TITRE, TYPE_PIECE, ALERTES, ZONES)
 
 # Ce que demande chaque écran : des options, et des réglages que les entités changent ensuite sans rechargement.
 CHAMPS_MAISON, REGLAGES_MAISON = ("meteo", "thermometre", "nuages", "climatiseurs", CLE_PANNEAU), ("limite",)
-PLAGES = tuple([nom + bord for nom in ("calme", "sourdine", "discret", "jour") for bord in ("_debut", "_fin")])
+PLAGES = tuple([nom + bord for nom in ("calme", "sourdine", "jour") for bord in ("_debut", "_fin")])
 CHAMPS_MESSAGES, REGLAGES_MESSAGES = ("notification",), ("message_creneau", "heure_annonce", "alerte_ouvrir", "alerte_fermer", "calme",
                                                           "sourdine", "discret")
 
@@ -95,9 +95,9 @@ def plages_actives(saisie):
 
 
 def schema_plages(cles, valeurs):
-    """Les heures ; avec le remplacement des urgentes, une case ajoute une seconde plage, demandée ensuite."""
+    """Les heures ; pour les urgentes, une case ajoute une seconde plage, demandée ensuite."""
     champs = {_defaut(c, valeurs): sel.TimeSelector() for c in cles}
-    if "discret_debut" in cles:
+    if "sourdine_debut" in cles:
         champs[_defaut("jour", valeurs)] = sel.BooleanSelector()
     return vol.Schema(champs)
 
@@ -162,7 +162,7 @@ def _champs_construction(valeurs):
 
 class Assistant(EcransPlages, ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 3
+    MINOR_VERSION = 5
 
     def __init__(self):
         self._options = {}
@@ -200,6 +200,7 @@ class Assistant(EcransPlages, ConfigFlow, domain=DOMAIN):
         return await self.async_step_user()
 
     async def async_step_user(self, user_input=None):
+        await langues.preparer(self.hass, DOMAIN)
         if self._redoux is None:
             self._redoux = self._lire_redoux()
         if self._redoux["present"] and not self._averti:
@@ -259,9 +260,23 @@ class Assistant(EcransPlages, ConfigFlow, domain=DOMAIN):
             last_step=rang + 1 == len(self._a_reprendre))
 
     def _creer(self):
-        return self.async_create_entry(title=TITRE, data={}, options=self._options,
+        return self.async_create_entry(title=langues.de(self.hass, DOMAIN)(TITRE), data={}, options=self._options,
                                        description="reprise" if self._pieces else None, subentries=[
             {"subentry_type": TYPE_PIECE, "title": p["nom"], "unique_id": None, "data": p} for p in self._pieces])
+
+
+def schema_volets(entree, valeurs):
+    """Les trois groupes de volets (vie, chambres, absent) et les personnes suivies."""
+    pieces = maison.pieces_entree(entree)
+    volets = maison.volets_pilotes(pieces)
+    champs = {}
+    if volets:
+        for zone, cle in zip(ZONES, CLE_ZONES):
+            champs[_facultatif(cle, {cle: maison.zones(valeurs, pieces)[zone]})] = sel.EntitySelector(
+                sel.EntitySelectorConfig(include_entities=volets, multiple=True))
+    champs[_facultatif(CLE_PERSONNES, valeurs)] = sel.EntitySelector(
+        sel.EntitySelectorConfig(domain="person", multiple=True))
+    return vol.Schema(champs)
 
 
 class Options(EcransPlages, OptionsFlow):
@@ -271,7 +286,7 @@ class Options(EcransPlages, OptionsFlow):
         self._options, self._plages = None, []
 
     async def async_step_init(self, user_input=None):
-        return self.async_show_menu(step_id="init", menu_options=["maison", "notifications"])
+        return self.async_show_menu(step_id="init", menu_options=["maison", "volets", "notifications"])
 
     def _actuelles(self):
         options = self.config_entry.options
@@ -279,6 +294,24 @@ class Options(EcransPlages, OptionsFlow):
 
     async def _apres_messages(self):
         return self.async_create_entry(data=self._options)
+
+    async def async_step_volets(self, user_input=None):
+        erreurs = {}
+        volets = maison.volets_pilotes(maison.pieces_entree(self.config_entry))
+        if user_input is not None:
+            vie, chambres = [set(user_input.get(z) or []) for z in CLE_ZONES[:2]]
+            if vie & chambres:
+                erreurs["base"] = "zones_doubles"
+            else:
+                # Un champ vidé n'est pas transmis : il devient une liste vide, pas la valeur d'avant.
+                choix = {c: user_input.get(c, []) for c in (CLE_PERSONNES,) + (CLE_ZONES if volets else ())}
+                if volets:
+                    choix[CLE_CONNUS] = volets
+                return self.async_create_entry(data=dict(self.config_entry.options, **choix))
+        valeurs = self.config_entry.options
+        if user_input is not None:                     # erreur : la saisie est remontrée telle quelle
+            valeurs = dict(valeurs, **{c: user_input.get(c, []) for c in (CLE_PERSONNES,) + CLE_ZONES}, **{CLE_CONNUS: volets})
+        return self.async_show_form(step_id="volets", data_schema=schema_volets(self.config_entry, valeurs), errors=erreurs)
 
     async def async_step_maison(self, user_input=None):
         erreurs = {}

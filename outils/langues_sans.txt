@@ -1,0 +1,40 @@
+fenêtre ouverte probable
+mesure illisible
+fenêtres sans doute ouvertes
+chauffage possible
+réel
+fermé
+en simulation,
+jusqu'à la fin de ce passage du soleil
+pendant deux heures
+, sauf s'il faut le refermer une fois à cause du soleil
+« {0} » manœuvré par vous ou par une automatisation : on n'y touche plus {1}.
+« {0} » n'est pas encore {1} : second et dernier essai.
+Pas de fermeture ce soir : {0} aujourd'hui.
+un volet a été bougé à la main
+une personne suivie était à la maison
+à cause de la forte chaleur annoncée
+avec la priorité Fraîcheur
+avec la priorité Lumière
+Fermés {0}de {1} à {2}
+d'après la météo
+presque autant de degrés
+autant de degrés
+{0} au lieu de {1}
+Si vous préférez ne pas vous relever : ouvrir à {0} convient aussi, la pièce perd {1}.
+N'ouvrez pas les fenêtres avant {0} : dehors, il {1}.
+fait encore plus chaud que dedans
+ne fait pas encore assez frais
+Si vos fenêtres sont ouvertes, refermez-les maintenant : {0}.
+Si vos fenêtres sont ouvertes, refermez-les avant {0} : {1}.
+la maison est assez fraîche
+l'air extérieur ne rafraîchit plus la maison
+la maison sera assez fraîche
+dehors, il fera bientôt plus chaud que chez vous
+Sans tenir compte de {0} : {1}.
+ces pièces n'ont pas été aérées
+cette pièce n'a pas été aérée
+ces dernières nuits
+C'est le moment d'ouvrir les fenêtres : {0} dehors{1}, {2} dans la pièce « {3} ». Refermez vers {4}.
+{0} ces dernières nuits
+Aurait {0} « {1} » : {2}.

@@ -110,7 +110,7 @@ def test_canicule_les_deux_heures_le_soir_meme_en_pleine_nuit():
     recus = b.aller(instant("12:00"), instant("23:55"))
     assert len(recus) == 1 and recus[0][:2] == ("21:00", "creneau")
     texte = recus[0][2]
-    assert texte.startswith("Cette nuit : ouvrez à 1 h") and "refermez à" in texte and "Chambre" in texte
+    assert texte.startswith("Cette nuit : ouvrez les fenêtres à 1 h") and "refermez-les à" in texte and "Chambre" in texte
     # Ni « ouvrez » ni correction pendant la nuit ; le rappel de fermeture part au réveil.
     recus = b.aller(instant("00:00", 16), instant("12:00", 16))
     assert familles(recus) == ["fermer"] and recus[0][0] >= "07:00"
@@ -120,8 +120,8 @@ def test_soiree_normale_annonce_ouverture_fermeture():
     b = Banc(DOUCE, heure=22.0)
     recus = b.aller(instant("12:00"), instant("23:55"))
     assert familles(recus) == ["creneau", "ouvrir"]                                # la prévision du soir a été avancée, pas doublée
-    assert "ouvrez à" in recus[0][2] and "refermez à" in recus[0][2]
-    assert recus[1][2].startswith("C'est le moment d'ouvrir : 24 °C dehors, 26 °C dans la pièce « Chambre ». Refermez vers")
+    assert "ouvrez les fenêtres à" in recus[0][2] and "refermez-les à" in recus[0][2]
+    assert recus[1][2].startswith("C'est le moment d'ouvrir les fenêtres : 24 °C dehors, 26 °C dans la pièce « Chambre ». Refermez vers")
 
 
 @pytest.mark.parametrize("decalage", range(5))
@@ -131,7 +131,7 @@ def test_prevision_30_min_avant(decalage, calme):
     b = Banc(DOUCE, heure=23.0)
     b.calme = calme
     envoi, texte = [(m[0], m[2]) for m in b.aller(instant("12:00") + decalage * MIN, instant("23:55")) if m[1] == "creneau"][0]
-    heures, minutes = [int(x or 0) for x in re.search(r"ouvrez à (\d+) h ?(\d*)", texte).groups()]
+    heures, minutes = [int(x or 0) for x in re.search(r"ouvrez les fenêtres à (\d+) h ?(\d*)", texte).groups()]
     avance = heures * 60 + minutes - int(envoi[:2]) * 60 - int(envoi[3:])
     assert 30 <= avance <= 35, (envoi, texte)
     assert len([m for m in b.messages if m[1] == "creneau"]) == 1
@@ -168,7 +168,7 @@ def test_previsions_perdues_le_dernier_creneau_sert():
     b.aller(instant("12:00"), instant("20:00"))
     b.previsions = False
     recus = b.aller(instant("20:05"), instant("23:00"))
-    assert len(recus) == 1 and "ouvrez à 1 h" in recus[0][2] and "ne répondent plus" in recus[0][2]
+    assert len(recus) == 1 and "ouvrez les fenêtres à 1 h" in recus[0][2] and "ne répondent plus" in recus[0][2]
     recus = b.aller(instant("23:05"), instant("12:00", 16))
     assert familles(recus) == ["fermer"]                              # l'heure de fin connue sert encore
 
@@ -179,7 +179,7 @@ def test_previsions_revenues_a_temps():
     assert b.aller(instant("20:00"), instant("21:20")) == []
     b.previsions = True
     recus = b.aller(instant("21:25"), instant("23:00"))
-    assert len(recus) == 1 and "ouvrez à 1 h" in recus[0][2]
+    assert len(recus) == 1 and "ouvrez les fenêtres à 1 h" in recus[0][2]
 
 
 def test_thermometres_muets_ne_disent_pas_de_garder_ferme():
@@ -187,7 +187,7 @@ def test_thermometres_muets_ne_disent_pas_de_garder_ferme():
     b.aller(instant("12:00"), instant("20:00"))
     b.releve_dedans = lambda t: None
     recus = b.aller(instant("20:05"), instant("23:00"))
-    assert len(recus) == 1 and "ouvrez à 1 h" in recus[0][2] and "gardez fermé" not in recus[0][2]
+    assert len(recus) == 1 and "ouvrez les fenêtres à 1 h" in recus[0][2] and "gardez fermé" not in recus[0][2]
 
 
 def test_ouvrir_en_se_couchant():
@@ -203,10 +203,10 @@ def test_ne_pas_ouvrir_au_coucher():
     vue.aller(instant("20:55"), instant("20:55"))
     maison = dict(vue.vue["maison"], gain_coucher=0.1, coucher_chaud=True)
     texte = A._phrase_creneau(dict(vue.vue, maison=maison), vue.mem["creneau"], {"p": "Chambre"}, TZ, "Cette nuit")
-    assert "N'ouvrez pas avant 1 h" in texte and "encore plus chaud" in texte
+    assert "N'ouvrez pas les fenêtres avant 1 h" in texte and "encore plus chaud" in texte
     maison.update(gain_coucher=1.5, gain=2.0)
     texte = A._phrase_creneau(dict(vue.vue, maison=maison), vue.mem["creneau"], {"p": "Chambre"}, TZ, "Cette nuit")
-    assert "la pièce y gagne 1,5 °C au lieu de 2 °C" in texte
+    assert "la pièce perd 1,5 °C au lieu de 2 °C" in texte
 
 
 def test_fermeture_avant_7_h():
@@ -215,7 +215,7 @@ def test_fermeture_avant_7_h():
         return 20.0 if h >= 22.5 or h < 5 else 31.0
     b = Banc(courte)
     recus = b.aller(instant("12:00"), instant("23:00"))
-    assert len(recus) == 1 and "refermez à 4 h 45." in recus[0][2]
+    assert len(recus) == 1 and "refermez-les à 4 h 45." in recus[0][2]
     assert "La fermeture tombe dans la nuit : si vous ne refermez qu'à 7 h" in recus[0][2] and "reprend environ" in recus[0][2]
     assert b.aller(instant("23:05"), instant("12:00", 16)) == []      # l'heure a été donnée : rien au réveil
 
@@ -230,7 +230,7 @@ def test_une_seule_correction():
     b.aller(instant("12:00"), instant("21:35"))
     b.prevu = decale(1)
     recus = b.aller(instant("21:40"), instant("21:45"))
-    assert len(recus) == 1 and recus[0][2].startswith("Changement pour cette nuit : ouvrez à 2 h")
+    assert len(recus) == 1 and recus[0][2].startswith("Changement pour cette nuit : ouvrez les fenêtres à 2 h")
     b.prevu = decale(-1)
     assert b.aller(instant("21:50"), instant("23:55")) == []
 
@@ -264,7 +264,7 @@ def test_plage_qui_apparait_apres_gardez_ferme():
     assert "gardez fermé" in b.aller(instant("12:00"), instant("21:10"))[0][2]
     b.prevu = CANICULE
     recus = b.aller(instant("21:15"), instant("23:55"))
-    assert len(recus) == 1 and "Changement pour cette nuit : ouvrez à 1 h" in recus[0][2]
+    assert len(recus) == 1 and "Changement pour cette nuit : ouvrez les fenêtres à 1 h" in recus[0][2]
 
 
 # ------------------------------------------------------------------ redémarrage
@@ -273,7 +273,7 @@ def test_redemarrage_entre_21_h_et_22_h():
     b.aller(instant("12:00"), instant("20:50"))
     b.mem = json.loads(json.dumps(b.mem))
     recus = b.aller(instant("21:40"), instant("21:55"))
-    assert len(recus) == 1 and "ouvrez à 1 h" in recus[0][2]
+    assert len(recus) == 1 and "ouvrez les fenêtres à 1 h" in recus[0][2]
     b.mem = json.loads(json.dumps(b.mem))
     assert b.aller(instant("21:56"), instant("23:55")) == []
 
@@ -408,7 +408,7 @@ def test_les_heures_ne_dansent_pas(meteo):
 def test_pluie_orage_vent():
     b = Banc(CANICULE)
     b.points = [[instant("3:00", 16), 22.0, 90, "rainy", 10.0, None]]
-    assert "Pluie annoncée vers 3 h : ouvrez les fenêtres abritées." in b.aller(instant("21:00"), instant("21:00"))[0][2]
+    assert "Pluie annoncée vers 3 h : n'ouvrez que les fenêtres abritées." in b.aller(instant("21:00"), instant("21:00"))[0][2]
     debut, fin = instant("1:00", 16), instant("8:00", 16)
 
     def phrase(*points):
@@ -425,7 +425,7 @@ def test_changement_d_heure(mois, jour):
     assert A.dire_heure(A.a_l_heure(soir, TZ, 7, 1), TZ) == "7 h"
     b = Banc(CANICULE)
     recus = b.aller(soir, instant("12:00", jour + 1, mois))
-    assert familles(recus) == ["creneau", "fermer"] and "ouvrez à 1 h" in recus[0][2] and recus[1][0] >= "07:00"
+    assert familles(recus) == ["creneau", "fermer"] and "ouvrez les fenêtres à 1 h" in recus[0][2] and recus[1][0] >= "07:00"
 
 
 # ------------------------------------------------------------------ apprentissage
@@ -564,7 +564,7 @@ def test_creneau_ouvert_va_a_son_terme_meme_piece_rafraichie():
 def test_ouvrir_au_coucher_dit_quand_dehors_est_encore_plus_chaud():
     """En canicule, ouvrir à 22 h revient au même le matin, mais laisse d'abord entrer de l'air chaud : le message le dit."""
     chaud = Banc(CANICULE, dedans=27.0).aller(instant("20:00"), instant("21:55"))[0][2]
-    assert "ouvrir à 22 h convient aussi" in chaud and "encore plus chaud dehors que dedans" in chaud
+    assert "ouvrir à 22 h convient aussi" in chaud and "toujours plus chaud dehors que dedans" in chaud
     tiede = Banc(journee(24.0, 7.0), dedans=26.5).aller(instant("20:00"), instant("21:55"))[0][2]
     assert "ouvrir à 22 h convient aussi" in tiede and "plus chaud dehors que dedans" not in tiede
 
@@ -596,7 +596,7 @@ def test_prevision_a_l_heure_choisie(heure, depart):
     """Même pendant la plage sans alerte : l'heure de la prévision est un choix."""
     recus = Banc(CANICULE, heure=heure).aller(instant("12:00"), instant("23:55"))
     assert [m[:2] for m in recus if m[1] == "creneau"][0] == (depart, "creneau")
-    assert "ouvrez à" in [m for m in recus if m[1] == "creneau"][0][2]
+    assert "ouvrez les fenêtres à" in [m for m in recus if m[1] == "creneau"][0][2]
 
 
 def test_coucher_suit_l_heure_de_la_prevision():
@@ -613,3 +613,11 @@ def test_alertes_de_nuit_sans_plage_calme():
     assert familles(recus) == ["creneau", "ouvrir", "fermer"] and recus[1][0] < "05:00"
     calme = Banc(CANICULE, dedans=27.0).aller(instant("20:00"), instant("12:00", 16))
     assert "ouvrir" not in familles(calme)
+
+
+def test_plage_du_moment():
+    """Deux plages : celle en cours compte ; sinon la dernière finie, qui dit si un message était dû trop tôt."""
+    nuit, jour, vide = ("23:00", "07:00"), ("09:00", "17:00"), ("00:00", "00:00")
+    attendues = {"02:00": nuit, "08:00": nuit, "12:00": jour, "18:00": jour, "23:30": nuit}
+    assert {h: A.plage_du_moment([nuit, jour], h) for h in attendues} == attendues
+    assert A.plage_du_moment([], "12:00") == A.plage_du_moment([vide], "12:00") == vide and A.plage_du_moment([nuit, vide], "12:00") == nuit

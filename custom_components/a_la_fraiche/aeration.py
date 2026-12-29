@@ -215,6 +215,13 @@ def dans_la_plage(heure, debut, fin):
     return debut <= heure < fin if debut <= fin else heure >= debut or heure < fin
 
 
+def plage_du_moment(plages, heure):
+    """Parmi plusieurs plages « HH:MM », celle en cours, sinon la dernière finie. Une plage sans durée ne compte pas."""
+    utiles = [p for p in plages if p[0] != p[1]]
+    en_cours = [p for p in utiles if dans_la_plage(heure, *p)]
+    return (en_cours or [max(utiles, key=lambda p: (p[1] <= heure, p[1]))])[0] if utiles else ("00:00", "00:00")
+
+
 def _sortie_du_calme(instant, tz, calme):
     """Instant, le jour local même, où la plage désactivée se termine ; None sans plage."""
     heures, minutes = calme[1].split(":")
@@ -266,9 +273,9 @@ def intemperie(points, debut, fin, tz):
         fort = (p[4] or 0) >= VENT_FORT or (p[5] or 0) >= RAFALE_FORTE
         vent = p[0] if vent is None and fort else vent
     if orage is not None:
-        return "Orage annoncé vers %s : ouvrez les fenêtres abritées." % dire_heure(max(orage, debut), tz)
+        return "Orage annoncé vers %s : n'ouvrez que les fenêtres abritées." % dire_heure(max(orage, debut), tz)
     if pluie is not None:
-        return "Pluie annoncée vers %s : ouvrez les fenêtres abritées." % dire_heure(max(pluie, debut), tz)
+        return "Pluie annoncée vers %s : n'ouvrez que les fenêtres abritées." % dire_heure(max(pluie, debut), tz)
     if vent is not None:
         return "Vent fort annoncé vers %s : calez bien les fenêtres ouvertes." % dire_heure(max(vent, debut), tz)
     return ""
@@ -398,9 +405,9 @@ def _phrase_creneau(vue, creneau, noms, tz, entete):
     if creneau["ouvrir_dit"]:
         phrases = ["%s : aérez jusqu'à %s, puis refermez." % (entete, dire_heure(fin, tz))]
     elif creneau["ouvert"] is not None:
-        phrases = ["%s : ouvrez dès maintenant, refermez à %s." % (entete, dire_heure(fin, tz))]
+        phrases = ["%s : ouvrez les fenêtres dès maintenant, refermez-les à %s." % (entete, dire_heure(fin, tz))]
     else:
-        phrases = ["%s : ouvrez à %s, refermez à %s." % (entete, dire_heure(debut, tz), dire_heure(fin, tz))]
+        phrases = ["%s : ouvrez les fenêtres à %s, refermez-les à %s." % (entete, dire_heure(debut, tz), dire_heure(fin, tz))]
     if maison is None or maison["debut"] is None:
         phrases.append("%s : comparez dehors et dedans avant d'ouvrir." % (
             "Les prévisions météo ne répondent plus" if maison is None else "Les thermomètres des pièces ne répondent plus"))
@@ -413,15 +420,15 @@ def _phrase_creneau(vue, creneau, noms, tz, entete):
         if maison["gain_coucher"] is not None and debut >= a_l_heure(h, tz, fin_de_soiree(vue["heure_annonce"])):
             if maison["gain_coucher"] >= coeur.GAIN_AERATION_MIN_C:
                 au_lieu, en_vrai = dire_gain(maison["gain"]), dire_gain(maison["gain_coucher"])
-                egal = "autant" if maison["gain_coucher"] >= maison["gain"] - 0.05 else "presque autant"
-                phrases.append("Si vous préférez ne pas vous relever : ouvrir à %s convient aussi, la pièce y gagne %s." % (
+                egal = "autant de degrés" if maison["gain_coucher"] >= maison["gain"] - 0.05 else "presque autant de degrés"
+                phrases.append("Si vous préférez ne pas vous relever : ouvrir à %s convient aussi, la pièce perd %s." % (
                     dire_heure(a_l_heure(h, tz, fin_de_soiree(vue["heure_annonce"])), tz),
                     "%s au lieu de %s" % (en_vrai, au_lieu) if au_lieu != en_vrai and maison["gain_coucher"] < maison["gain"] else egal))
                 if maison["coucher_chaud"]:
-                    phrases.append("Au début, il fera encore plus chaud dehors que dedans.")
+                    phrases.append("Au début, il fera toujours plus chaud dehors que dedans.")
             else:
-                phrases.append("N'ouvrez pas avant %s : dehors, il %s." % (dire_heure(debut, tz), (
-                    "fait encore plus chaud" if maison["coucher_chaud"] else "ne fait pas encore assez frais")))
+                phrases.append("N'ouvrez pas les fenêtres avant %s : dehors, il %s." % (dire_heure(debut, tz), (
+                    "fait encore plus chaud que dedans" if maison["coucher_chaud"] else "ne fait pas encore assez frais")))
     phrases += [_phrase_matin(vue, fin, piece, tz), intemperie(vue["points"], debut, fin, tz)]
     return " ".join([p for p in phrases if p])
 
@@ -618,7 +625,7 @@ def passer(mem, vue, noms, tz):
                     _dire_soir(mem, h, tz, "creneau")        # ce message donne déjà l'heure de fermeture
                 elif vue["prevenir_ouvrir"] and mem["soir"]:
                     mem["soir"]["fin"] = creneau["fin"]
-            dire("ouvrir", " ".join([p for p in ["C'est le moment d'ouvrir : %s dehors%s, %s dans la pièce « %s ». Refermez vers %s." % (
+            dire("ouvrir", " ".join([p for p in ["C'est le moment d'ouvrir les fenêtres : %s dehors%s, %s dans la pièce « %s ». Refermez vers %s." % (
                 dire_degres(bon["dehors"]), " d'après la météo" if bon["meteo"] else "", dire_degres(bon["dedans"]),
                 noms.get(bon["piece"], ""), dire_heure(creneau["fin"], tz)),
                 anticipation(creneau, h, tz), _phrase_matin(vue, creneau["fin"], noms.get(vue["maison"]["piece"], ""), tz),
@@ -707,7 +714,7 @@ def _refermer(mem, vue, tz, muet, dire):
 
 
 # ------------------------------------------------------------------ ce qu'on affiche
-RAISONS = {"trop_chaud": "Dehors, il ne fera pas assez frais pour rafraîchir la maison dans les 24 heures.",
+RAISONS = {"trop_chaud": "Dehors, il ne fera pas assez frais pour rafraîchir la maison dans les prochaines 24 heures.",
            "inutile": "La maison reste sous votre limite : inutile d'aérer pour la rafraîchir.",
            "froid": "Il fait froid dehors : la maison garde sa chaleur.",
            "sans_mesure": "Aucun thermomètre de pièce ne répond : impossible de conseiller."}

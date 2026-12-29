@@ -15,7 +15,7 @@ from custom_components.a_la_fraiche.const import DOMAIN, TITRE
 from .conftest import METEO, creer_entree, monter, piece
 from .test_flux import ecran, ouvrir
 
-LIMITE = "number.a_la_fraiche_temperature_a_ne_pas_depasser"
+LIMITE = "number.a_la_fraiche_temperature_maximale"
 
 
 async def page(hass):
@@ -55,12 +55,12 @@ async def test_page_de_la_maison(hass, monde):
             f.write(affiche + "\n" + json.dumps(configuration, ensure_ascii=False, indent=1))
     assert "aucun volet ne bouge" in affiche and "Aurait fermé « Volet sud »" in affiche
     assert "| Pièce de vie | 24,0 |" in affiche and "| Fermés de " in affiche and "| Cuisine | 24,0 |" in affiche
-    assert "None" not in affiche and "unknown" not in affiche and len(affiche) < 1300
+    assert "None" not in affiche and "unknown" not in affiche and len(affiche) < 1500
     entites = [c["entity"] for c in cartes(configuration) if "entity" in c]
     entites += [e["entity"] for c in cartes(configuration) for x in c.get("entities", []) for e in (x.get("row", x),) if "entity" in e]
-    assert "time.a_la_fraiche_heure_de_la_prevision" in entites and "select.a_la_fraiche_notification_pour_refermer" in entites
-    assert len([c for c in cartes(configuration) if c["type"] == "entities"][0]["entities"]) == 21
-    assert len([x for c in cartes(configuration) for x in c.get("entities", []) if x.get("type") == "conditional"]) == 11
+    assert "time.a_la_fraiche_heure_de_la_prevision" in entites and "select.a_la_fraiche_notification_pour_refermer_les_fenetres" in entites
+    assert [len(c["entities"]) for c in cartes(configuration) if c["type"] == "entities"] == [14, 21]
+    assert len([x for c in cartes(configuration) for x in c.get("entities", []) if x.get("type") == "conditional"]) == 21
     assert LIMITE in entites and all(hass.states.get(e) for e in entites)
 
 
@@ -126,6 +126,52 @@ async def test_anciennes_limites_reunies(hass, monde):
                                                       config_subentry_id=cle).entity_id
     assert await hass.config_entries.async_setup(entree.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert entree.minor_version == 3 and entree.options["reglages"] == {"isolation": True, "limite": 24.5, "alerte_fermer": "non"}
+    assert entree.minor_version == 5 and entree.options["reglages"] == {"isolation": True, "limite": 24.5, "alerte_fermer": "non", "sourdine": True}
     assert all("limite" not in s.data for s in entree.subentries.values())
     assert er.async_get(hass).async_get(ancienne) is None and hass.states.get(LIMITE).state == "24.5"
+
+
+async def test_heures_du_remplacement_reprises(hass, monde):
+    """Depuis la 0.3.0 : les heures où un standard remplaçait une urgente deviennent celles des urgentes désactivées."""
+    entree = MockConfigEntry(domain=DOMAIN, title=TITRE, unique_id=DOMAIN, minor_version=3,
+                             options={"meteo": METEO, "reglages": {"discret_debut": "22:00", "jour": True, "jour_fin": "16:00"}})
+    entree.add_to_hass(hass)
+    ancienne = er.async_get(hass).async_get_or_create("time", DOMAIN, entree.entry_id + "_discret_debut", config_entry=entree).entity_id
+    assert await hass.config_entries.async_setup(entree.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entree.options["reglages"] == {"sourdine": True, "sourdine_debut": "22:00", "jour": True, "jour_fin": "16:00"}
+    assert er.async_get(hass).async_get(ancienne) is None
+
+
+def test_reprise_des_plages():
+    from custom_components.a_la_fraiche.maison import reunir_plages
+    assert reunir_plages({}) == {"sourdine": True}
+    assert reunir_plages({"discret": False, "jour": True, "discret_fin": "08:00"}) == {"discret": False, "sourdine": False}       # rien ne change
+    assert reunir_plages({"sourdine": True, "sourdine_debut": "21:00", "discret_debut": "20:00"}) == {"sourdine": True, "sourdine_debut": "21:00"}
+
+
+async def test_statut_a_cote_de_la_cloche(hass, monde):
+    """Allumé : « Activées », sans horaires. Éteint : « Limitées », avec les heures, le « + » et le remplacement."""
+    entree = creer_entree()
+    await monter(hass, entree)
+    lignes = [c for c in cartes(await page(hass)) if c["type"] == "entities"][-1]["entities"]      # la carte des notifications
+    noms = [(x.get("row", x)).get("name") for x in lignes]
+    assert noms.count("Activées") == noms.count("Limitées") == 2
+    for x in lignes:
+        nom = x.get("row", x).get("name")
+        if nom in ("Activées", "Limitées"):
+            assert [(c["entity"], c["state"]) for c in x["conditions"]] == [(x["row"]["entity"], "on" if nom == "Activées" else "off")]
+        elif nom in ("Désactivées de", "Ajouter une plage", "Les remplacer par des standards"):
+            assert x["conditions"][0]["state"] == "off"
+    assert lignes[-1]["row"]["name"] == "Les remplacer par des standards" and "urgentes" in lignes[-1]["conditions"][0]["entity"]
+    # L'interrupteur dit l'inverse du réglage : allumé, rien n'est limité. Au départ, les deux sont limitées.
+    for x in lignes:
+        if x.get("row", x).get("name") != "Activées":
+            continue
+        interrupteur = x["row"]["entity"]
+        cle = "sourdine" if "urgentes" in interrupteur else "calme"
+        assert hass.states.get(interrupteur).state == "off" and entree.runtime_data.reglage(cle) is True
+        for action, etat, limite in (("turn_on", "on", False), ("turn_off", "off", True)):
+            await hass.services.async_call("switch", action, {"entity_id": interrupteur}, blocking=True)
+            await hass.async_block_till_done()
+            assert hass.states.get(interrupteur).state == etat and entree.runtime_data.reglage(cle) is limite
